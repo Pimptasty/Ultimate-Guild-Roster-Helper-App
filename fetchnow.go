@@ -1,0 +1,163 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/fetch"
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/savedvars"
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths"
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// ProgressEvent is the event the Dashboard listens on while a fetch runs.
+const ProgressEvent = "fetch-progress"
+
+func init() {
+	// Registered so the binding generator gives the UI a typed event.
+	application.RegisterEvent[fetch.Progress](ProgressEvent)
+}
+
+// GuildSummary is one guild's part of a fetch.
+type GuildSummary struct {
+	Name    string       `json:"name"`
+	Members int          `json:"members"`
+	Fetched int          `json:"fetched"`
+	Skipped []fetch.Skip `json:"skipped"`
+	// OutOfRange are members outside the user's level range, not asked for.
+	OutOfRange []fetch.Skip    `json:"outOfRange"`
+	Failed     []fetch.Failure `json:"failed"`
+	Error      string          `json:"error"` // the roster itself could not be read
+}
+
+// FetchSummary is what Fetch now reports when it ends.
+type FetchSummary struct {
+	Guilds  []GuildSummary          `json:"guilds"`
+	Writes  []savedvars.WriteResult `json:"writes"`
+	Errors  []string                `json:"errors"` // folders that could not be written
+	Stopped bool                    `json:"stopped"`
+}
+
+// fetchState is the running fetch, so StopFetch can end it.
+type fetchState struct {
+	mu     sync.Mutex
+	cancel context.CancelFunc
+}
+
+// FetchNow fetches every configured guild and writes the addon's file into
+// every chosen folder. It refuses to start while WoW is running, because the
+// game would overwrite the file when it logs out.
+func (s *AppService) FetchNow() (FetchSummary, error) {
+	var sum FetchSummary
+	if game, err := s.runningGame(); err != nil {
+		return sum, fmt.Errorf("checking whether WoW is running: %w", err)
+	} else if game != "" {
+		return sum, fmt.Errorf("WoW is running (%s). Exit the game completely, then fetch again: it rewrites the file when you log out", game)
+	}
+	cfg, err := s.GetConfig()
+	if err != nil {
+		return sum, err
+	}
+	if !cfg.Complete() {
+		return sum, errors.New("finish the setup first: a client, a guild and a folder are needed")
+	}
+	if err := cfg.CheckLevels(); err != nil {
+		return sum, err
+	}
+	var levels fetch.Levels
+	if cfg.LevelLimit {
+		levels = fetch.Levels{Min: cfg.MinLevel, Max: cfg.MaxLevel}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	s.fetching.mu.Lock()
+	if s.fetching.cancel != nil {
+		s.fetching.mu.Unlock()
+		cancel()
+		return sum, errors.New("a fetch is already running")
+	}
+	s.fetching.cancel = cancel
+	s.fetching.mu.Unlock()
+	defer func() {
+		s.fetching.mu.Lock()
+		s.fetching.cancel = nil
+		s.fetching.mu.Unlock()
+		cancel()
+	}()
+
+	now := s.now()
+	characters := map[string]savedvars.Character{}
+	for _, g := range cfg.Guilds {
+		gs := GuildSummary{Name: g.Name}
+		c, err := s.client(ctx, g.Region, cfg.ClientID)
+		if err != nil {
+			return sum, err
+		}
+		res, err := fetch.Guild(ctx, c, g.Name, g.Slug, levels, now, func(p fetch.Progress) { s.emit(ProgressEvent, p) })
+		if errors.Is(err, context.Canceled) {
+			// Stopped: nothing is written, so a half-fetched guild never
+			// replaces good data.
+			sum.Stopped = true
+			sum.Guilds = append(sum.Guilds, gs)
+			return sum, nil
+		}
+		if err != nil {
+			gs.Error = err.Error()
+		}
+		gs.Members, gs.Fetched, gs.Skipped, gs.OutOfRange, gs.Failed = res.Members, len(res.Characters), res.Skipped, res.OutOfRange, res.Failed
+		for k, v := range res.Characters {
+			characters[k] = v
+		}
+		sum.Guilds = append(sum.Guilds, gs)
+	}
+
+	// The file has one region; it is the first guild's (a mixed-region setup
+	// is still written, with every character in it).
+	opt := savedvars.WriteOptions{Region: cfg.Guilds[0].Region, Debug: cfg.Debug, Backup: cfg.Backup}
+	for _, dir := range cfg.Folders {
+		res, err := savedvars.WriteFile(filepath.Join(dir, wowpaths.SavedVariablesFile), characters, opt, now)
+		if err != nil {
+			sum.Errors = append(sum.Errors, err.Error())
+			continue
+		}
+		sum.Writes = append(sum.Writes, res)
+	}
+	return sum, nil
+}
+
+// StopFetch ends a running fetch. Nothing is written for a stopped fetch.
+func (s *AppService) StopFetch() {
+	s.fetching.mu.Lock()
+	defer s.fetching.mu.Unlock()
+	if s.fetching.cancel != nil {
+		s.fetching.cancel()
+	}
+}
+
+func (s *AppService) emit(name string, data any) {
+	if s.emitter != nil {
+		s.emitter(name, data)
+		return
+	}
+	if app := application.Get(); app != nil {
+		app.Event.Emit(name, data)
+	}
+}
+
+func (s *AppService) runningGame() (string, error) {
+	if s.gameCheck != nil {
+		return s.gameCheck()
+	}
+	return wowpaths.RunningGame()
+}
+
+func (s *AppService) now() time.Time {
+	if s.clock != nil {
+		return s.clock()
+	}
+	return time.Now()
+}

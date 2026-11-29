@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Ultimate Guild Roster Helper
+Comment=Brings guild profession data into the Ultimate Guild Roster Helper addon
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/ugrhelperapp.exe %u
+Terminal=false
+Type=Application
+Icon=ugrhelperapp.exe
+Categories=Utility;
+StartupWMClass=ugrhelperapp.exe
+
+ 

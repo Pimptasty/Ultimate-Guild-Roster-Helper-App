@@ -1,0 +1,84 @@
+:root {
+  --bg: #121218;
+  --panel: #1c1c25;
+  --panel-2: #252532;
+  --border: #33334a;
+  --text: #ececf3;
+  --muted: #9a9ab0;
+  --accent: #ff8000; /* the addon's title colour */
+  --ok: #4caf50;
+  --warn: #e0a030;
+  --err: #e05555;
+  --radius: 8px;
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1, h2, h3 { margin: 0 0 0.6rem; font-weight: 600; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+* + h3 { margin-top: 1.2rem; }
+details { margin-top: 0.6rem; }
+summary { cursor: pointer; }
+p { margin: 0 0 0.8rem; line-height: 1.45; }
+.muted { color: var(--muted); }
+.error { color: var(--err); }
+.ok { color: var(--ok); }
+
+a, .link { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+input[type="text"], input[type="password"], input[type="number"], select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+}
+input[type="text"], input[type="password"] { width: 100%; }
+
+button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #1a1000; font-weight: 600; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.row { display: flex; gap: 0.6rem; align-items: center; }
+.row > .grow { flex: 1; }
+.stack > * + * { margin-top: 0.6rem; }
+.indent { margin-left: 1.6rem; }
+input.level { width: 5rem; }
+
+label.field { display: block; }
+label.field > span { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.9rem; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; font-size: 0.9rem; }
+td.path { font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }

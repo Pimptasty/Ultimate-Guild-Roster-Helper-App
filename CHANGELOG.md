@@ -1,0 +1,65 @@
+# Changelog
+
+## [0.1.0] - unreleased
+
+The first release: a Windows app that downloads a WoW Forever guild's profession
+and spec data from Blizzard's API and writes it into the Ultimate Guild Roster
+Helper addon's SavedVariables file.
+
+### Setup
+
+- Setup wizard on first run: Blizzard API client, guilds, SavedVariables
+  folders, finish.
+- Blizzard API client: the user's own Client ID and Client Secret. The secret
+  goes into Windows Credential Manager; **Remember Client ID on this PC** keeps
+  the Client ID there too, so it survives a reinstall. **Test** asks Blizzard
+  whether it accepts them.
+- Guilds are looked up on WoW Forever as they are added, with their member
+  count, so a misspelt name is caught at once.
+- Folder search finds every account SavedVariables folder under the WoW
+  install, shows which game it belongs to and whether the addon is installed,
+  and ticks Forever folders with the addon by default.
+- Settings tab: change any of the above, plus backup and the addon's login
+  report.
+
+### Fetch
+
+- **Fetch now** refuses while WoW is running, then fetches every member's
+  profile, professions with known recipes, and spec, at 10 calls a second.
+- Talent points per tree (`spec.trees` and `spec.otherTrees`) for the active
+  and second spec, in game tree order, with 0 for an empty tree. Forever's
+  armory lists only trees with points in them, so the class's tree list is
+  fetched once per class per guild to fill in the rest. Requested by Ultimate
+  Guild Roster to show talents as 09/37/05.
+- Live progress and a **Stop** button. A stopped fetch writes nothing.
+- Progress and the summary stay on the Dashboard while the Settings tab is open
+  (the Dashboard used to be unmounted, which dropped both mid-fetch).
+- Members Blizzard has no data for are listed as skipped, without guessing why,
+  in a table of character and level. Failed members get a table of character
+  and reason. Requested on Discord.
+- **Only fetch members in a level range** (Settings, Options): off by default,
+  and both levels are typed in by the user, with no preset numbers. Members
+  outside the range are not asked for, and the Dashboard lists them as "not
+  fetched: outside your level range", apart from those Blizzard had no data
+  for. Data already saved for them is kept. Requested on Discord; it replaces
+  a fixed "skip below level 10" rule that dropped low-level members for
+  everyone. A Stop is checked before every member, so skipping members cannot
+  carry a stopped fetch on to writing the file.
+- The skipped list's summary line is clickable-looking (pointer cursor), and
+  the "Files written" and "failed" headings have space above them instead of
+  sitting flush against the line before.
+
+### Writing the file
+
+- `Ultimate Guild Roster Helper.lua` is written into every chosen folder, in
+  the addon's schema 1 contract. The existing file is parsed (never run) and
+  characters fetched in the last 30 days are kept; older ones are dropped, as
+  Blizzard's API terms require.
+- The old file is backed up as `.lua.bak`, the new one is written through a
+  temporary file and a rename, and a file that cannot be read is left
+  untouched.
+
+### Packaging
+
+- MSIX package for the Microsoft Store, a local test install script that
+  installs as an update so settings survive, and an NSIS setup installer.

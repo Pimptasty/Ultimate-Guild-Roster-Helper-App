@@ -1,0 +1,7 @@
+World of Warcraft
+WoW addon
+guild roster
+WoW Forever
+Armory
+Battle.net API
+guild professions
