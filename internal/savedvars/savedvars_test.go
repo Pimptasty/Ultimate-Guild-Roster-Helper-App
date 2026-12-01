@@ -17,7 +17,7 @@ func sample() DB {
 				Name: "Araglas", Level: 34, Class: "HUNTER", Race: "Human", ItemLevel: 22,
 				LastLogin: 1795158818, UpdatedAt: 1795199000,
 				Professions: []Profession{
-					{ProfID: 165, Name: "Leatherworking", SkillRank: 133, SkillMax: 150, Recipes: []int{1353, 1355}},
+					{ProfID: 165, Name: "Leatherworking", SkillRank: 133, SkillMax: 150, Recipes: []int{1353, 1355}, Spells: []int{2149, 2152}},
 					{ProfID: 185, Name: "Cooking", SkillRank: 126, SkillMax: 150},
 				},
 				Spec: Spec{Active: "Marksmanship", ActiveID: 163, Other: "Survival", OtherID: 162,
@@ -68,6 +68,10 @@ func TestEncodeRunsInLua51(t *testing.T) {
 		assert(p.isPrimary == nil, "the addon decides isPrimary")
 		assert(#p.recipes == 2 and p.recipes[1] == 1353)
 		assert(c.professions[2].recipes == nil, "no empty recipes table")
+		-- Ultimate Profession Master's request (inbox thread 99b717fa): each
+		-- known recipe's spell id, beside the recipe ids.
+		assert(#p.spells == 2 and p.spells[1] == 2149 and p.spells[2] == 2152)
+		assert(c.professions[2].spells == nil, "no empty spells table")
 		assert(c.spec.active == "Marksmanship" and c.spec.activeId == 163)
 		assert(c.spec.other == "Survival" and c.spec.otherId == 162)
 		-- Ultimate Guild Roster's request (inbox thread 3c36c252): trees in
@@ -128,6 +132,10 @@ UGRHelperDB = {
 						1353, -- [1]
 						1355, -- [2]
 					},
+					["spells"] = {
+						2149, -- [1]
+						"not a number",
+					},
 				}, -- [1]
 				[2] = {
 					["profId"] = 185,
@@ -154,7 +162,7 @@ SomeOtherAddonDB = { 1, 2, 3 }
 		t.Fatalf("character %+v", c)
 	}
 	want := []Profession{
-		{ProfID: 165, SkillRank: 133, Recipes: []int{1353, 1355}},
+		{ProfID: 165, SkillRank: 133, Recipes: []int{1353, 1355}, Spells: []int{2149}},
 		{ProfID: 185, SkillRank: 126},
 	}
 	if !reflect.DeepEqual(c.Professions, want) {

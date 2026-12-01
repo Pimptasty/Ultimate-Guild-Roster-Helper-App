@@ -1,6 +1,6 @@
 # Privacy Policy for Ultimate Guild Roster Helper
 
-Last updated: November 30, 2026
+Last updated: December 1, 2026
 
 This Privacy Policy explains what information Ultimate Guild Roster Helper
 ("the App", "we", "our" or "us") handles and how. The App is a free Windows
@@ -28,10 +28,15 @@ To work, the App stores the following on your computer only:
 - **Guild data.** For each guild member that Blizzard's API returns: character
   name, level, class, race, item level, last login time, professions, known
   recipes and talent specialization, including the points spent in each talent
-  tree and the individual talents chosen. This is written into the addon's
+  tree and the individual talents chosen, and the game's spell for each known
+  recipe (from the game data described in section 4). This is written into the addon's
   SavedVariables file (`Ultimate Guild Roster Helper.lua`) in the World of
   Warcraft folders you choose, with a backup copy (`.lua.bak`) of the previous
   file.
+
+- **Game data.** A copy of World of Warcraft's public recipe-to-spell table,
+  downloaded from wago.tools (section 4), kept in the App's cache folder so it
+  is downloaded only once per game version. It contains no player data.
 
 Characters that have not been refreshed for 30 days are removed from the file
 the next time the App writes it.
@@ -44,8 +49,10 @@ profile, sell or share any of it.
 
 ## 4. Third-party services
 
-The App connects to one service: **Blizzard Entertainment's Battle.net API**
-(`oauth.battle.net` and `api.blizzard.com`). When you press **Test**, add a
+The App connects to two services.
+
+**Blizzard Entertainment's Battle.net API** (`oauth.battle.net` and
+`api.blizzard.com`). When you press **Test**, add a
 guild or press **Fetch now**, the App sends your Client ID and Client Secret to
 Blizzard to sign in, and then requests the guild roster, the character profiles
 and each class's list of talent trees (public game data).
@@ -53,6 +60,15 @@ The guild data described in section 2 is what Blizzard returns.
 
 Blizzard's handling of these requests is governed by Blizzard's own Privacy
 Policy and API terms. We do not control how Blizzard processes data.
+
+**wago.tools** (`wago.tools`), a public site that publishes World of Warcraft's
+game data tables. When you press **Fetch now**, the App asks wago.tools for the
+newest WoW Forever game version and, once per version, downloads the table that
+gives each recipe's spell, because Blizzard's API does not provide it. The App
+sends wago.tools nothing about you, your client or your guild: only these two
+public requests, which, like any web request, reveal your IP address to the
+site. wago.tools' handling of requests is governed by its own policies; we do
+not control it.
 
 The App also contains a link to Blizzard's developer site, where you create
 your API client. That page opens in your own web browser.
@@ -71,6 +87,8 @@ these files secure is your responsibility.
   it from Windows Credential Manager.
 - **Settings:** uninstalling the Microsoft Store version deletes them. With the
   setup installer, they are in `%AppData%\UGRHelperApp`.
+- **Game data:** uninstalling the Microsoft Store version deletes it. With the
+  setup installer, it is in `%LocalAppData%\UGRHelperApp\wago`.
 - **Guild data:** delete `Ultimate Guild Roster Helper.lua` and
   `Ultimate Guild Roster Helper.lua.bak` from your World of Warcraft
   SavedVariables folders. Uninstalling the App does not remove these files.

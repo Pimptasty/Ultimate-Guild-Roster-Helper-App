@@ -1,9 +1,32 @@
 # Changelog
 
-## [0.1.2] - unreleased
+## [0.1.3] - unreleased
 
-Package version 0.1.2.0. The 0.1.1.0 Store package was built on 2026-11-28 at
-18:21, before the two changes below, so neither is in 0.1.1.
+Package version 0.1.3.0.
+
+### Fetch
+
+- Each known recipe's spell id (`spells`, beside `recipes` in every profession
+  row), so an addon can match recipes without translating ids. Blizzard's API
+  never gives one: its recipe data has only the name, crafted item and
+  reagents (live probe of 38 recipes, 2026-12-01). The app looks the recipe up
+  in the game's own SkillLineAbility table, downloaded from wago.tools for WoW
+  Forever's newest build once per build and kept in the user's cache folder; a
+  recipe the table does not know is left out. If wago.tools cannot be reached,
+  the last downloaded table is used, and with none the file is written without
+  spells and the summary says why. Requested by Ultimate Profession Master.
+
+### Privacy
+
+- The privacy policy names wago.tools as a second service the app contacts,
+  and the cached game data table it keeps.
+
+## [0.1.2] - 2026-12-01
+
+Package version 0.1.2.0, released on the Microsoft Store on 2026-12-01. The
+0.1.1.0 Store package was built on 2026-11-28 at 18:21, before the two changes
+below, so neither is in 0.1.1. The frontend's 7-day package release-age guard
+now uses npm's own `min-release-age` key.
 
 ### Fetch
 

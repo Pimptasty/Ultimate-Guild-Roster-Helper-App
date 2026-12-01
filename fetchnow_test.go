@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -73,6 +76,88 @@ func TestFetchNowWritesEveryFolder(t *testing.T) {
 	}
 	if len(*events) != 2 || (*events)[1].Done != 2 {
 		t.Fatalf("progress events %+v", *events)
+	}
+}
+
+// Ultimate Profession Master's request (inbox thread 99b717fa): each known
+// recipe's spell id, from the game data table, written beside the recipes.
+func TestFetchNowWritesRecipeSpells(t *testing.T) {
+	s, folders, _ := fetchService(t)
+	s.recipeSpells = func(context.Context) (map[int]int, string, error) {
+		return map[int]int{2359: 2963, 6578: 12046}, "1.60.1.70938", nil
+	}
+	sum, err := s.FetchNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.SpellsBuild != "1.60.1.70938" || sum.SpellsError != "" {
+		t.Fatalf("summary %+v", sum)
+	}
+	b, err := os.ReadFile(filepath.Join(folders[0], wowpaths.SavedVariablesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := savedvars.Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := db.Characters["A B"].Professions[0]
+	if !reflect.DeepEqual(p.Recipes, []int{2359, 9999, 6578}) || !reflect.DeepEqual(p.Spells, []int{2963, 12046}) {
+		t.Fatalf("recipes %v spells %v: a recipe the table lacks is left out of spells", p.Recipes, p.Spells)
+	}
+}
+
+// wago.tools down with nothing cached: the fetch is still written, without
+// spells, and the summary says why.
+func TestFetchNowWritesWithoutSpellsWhenLookupFails(t *testing.T) {
+	s, folders, _ := fetchService(t)
+	s.recipeSpells = func(context.Context) (map[int]int, string, error) {
+		return nil, "", errors.New("wago down")
+	}
+	sum, err := s.FetchNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.SpellsError != "wago down" || sum.SpellsBuild != "" || len(sum.Writes) != 2 {
+		t.Fatalf("summary %+v", sum)
+	}
+	b, err := os.ReadFile(filepath.Join(folders[0], wowpaths.SavedVariablesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := savedvars.Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := db.Characters["A B"].Professions[0]; p.Spells != nil || len(p.Recipes) != 3 {
+		t.Fatalf("profession %+v", p)
+	}
+}
+
+// Stop pressed during the lookup writes nothing, like any other stop.
+func TestFetchNowStoppedDuringSpellLookup(t *testing.T) {
+	s, folders, _ := fetchService(t)
+	s.recipeSpells = func(context.Context) (map[int]int, string, error) {
+		return nil, "", context.Canceled
+	}
+	sum, err := s.FetchNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sum.Stopped || len(sum.Writes) != 0 {
+		t.Fatalf("summary %+v", sum)
+	}
+	if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); !os.IsNotExist(err) {
+		t.Fatal("a stopped fetch wrote a file")
+	}
+}
+
+func TestHasRecipes(t *testing.T) {
+	if hasRecipes(map[string]savedvars.Character{"A B": {Professions: []savedvars.Profession{{ProfID: 1}}}}) {
+		t.Fatal("no recipes reported as some")
+	}
+	if !hasRecipes(map[string]savedvars.Character{"A B": {Professions: []savedvars.Profession{{ProfID: 1, Recipes: []int{5}}}}}) {
+		t.Fatal("a recipe not seen")
 	}
 }
 

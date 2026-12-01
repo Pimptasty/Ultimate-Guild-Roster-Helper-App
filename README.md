@@ -37,7 +37,11 @@ Guild Roster's roster. The design is in
   every guild member's profile and professions (with live progress and a
   **Stop** button) and writes `Ultimate Guild Roster Helper.lua` into every
   chosen folder, including each character's points in every talent tree
-  (09/37/05, 0 for an empty tree) for the active and second spec. It keeps
+  (09/37/05, 0 for an empty tree) for the active and second spec, their
+  individual talents, and each known recipe's spell id (`spells`, looked up in
+  the game's recipe table from wago.tools, downloaded once per WoW Forever
+  build and cached; if it cannot be had, the file is written without spells
+  and the summary says why). It keeps
   characters already in the file that were fetched in
   the last 30 days, drops older ones (Blizzard's API terms), backs the old file
   up as `.lua.bak`, and leaves a file it cannot read untouched. A file holding
@@ -102,8 +106,12 @@ as types only, and Go's empty lists arrive as `null`.
   With the app set up it needs nothing else: it uses the client, region and
   first guild the app saved. The environment variables at the top of
   `internal/blizzard/live_test.go` override them. `TestLiveTalents` logs every
-  class's talent trees as the armory reports them. Not part of
+  class's talent trees as the armory reports them; `TestLiveRecipes` shows
+  what Blizzard's recipe data holds (no spell id). Not part of
   `go test ./...`.
+- Live wago.tools: `go test -tags live -count=1 -run TestLiveWago -v
+  ./internal/wago` fetches the newest WoW Forever recipe table into a
+  temporary folder and checks three known recipe-to-spell pairs.
 - Frontend: `npm run check` in `frontend/` (svelte-check).
 
 The Go tests need `frontend/dist` to exist, because the app embeds it; run
@@ -121,6 +129,7 @@ The Go tests need `frontend/dist` to exist, because the app embeds it; run
 | `internal/blizzard` | The Battle.net API for WoW Forever: token, guild roster, character profile, professions |
 | `internal/fetch` | One guild's fetch, mapped to the addon's data format |
 | `internal/savedvars` | The addon's file: writing it, reading it back, merging |
+| `internal/wago` | Recipe id to spell id, from the game's SkillLineAbility table on wago.tools, cached per build |
 | `fetchnow.go` | Fetch now and Stop, as the Dashboard calls them |
 | `frontend/` | The Svelte + TypeScript UI |
 | `build/` | Wails build and packaging config (MSIX for the Store) |

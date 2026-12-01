@@ -20,6 +20,14 @@ export interface FetchSummary {
      */
     "errors": string[] | null;
     "stopped": boolean;
+
+    /**
+     * SpellsBuild is the game build the recipes' spell ids came from;
+     * SpellsError is why none were written (wago.tools unreachable with
+     * nothing cached). Both empty when there were no recipes to look up.
+     */
+    "spellsBuild": string;
+    "spellsError": string;
 }
 
 /**

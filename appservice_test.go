@@ -38,7 +38,7 @@ func newTestService(t *testing.T) *AppService {
 		_, _ = w.Write([]byte(`{"name":"A","surname":"B","level":60,"character_class":{"id":8,"name":"Mage"},"race":{"id":7,"name":"Gnome"},"average_item_level":60,"last_login_timestamp":1795100000000}`))
 	})
 	mux.HandleFunc("/profile/wow/character/a-b/professions", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"primaries":[{"profession":{"id":197,"name":"Tailoring"},"tiers":[{"skill_points":300,"max_skill_points":300}]}]}`))
+		_, _ = w.Write([]byte(`{"primaries":[{"profession":{"id":197,"name":"Tailoring"},"tiers":[{"skill_points":300,"max_skill_points":300,"known_recipes":[{"id":2359,"name":"Bolt of Linen Cloth"},{"id":9999,"name":"Not in the table"},{"id":6578,"name":"Simple Kilt"}]}]}]}`))
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

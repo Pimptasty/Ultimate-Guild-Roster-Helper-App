@@ -130,6 +130,9 @@
       </p>
     {/if}
     {#each summary.errors ?? [] as e}<p class="error">{e}</p>{/each}
+    {#if summary.spellsError}
+      <p class="error">Recipe spells were not added: {summary.spellsError}</p>
+    {/if}
   </div>
 {/if}
 

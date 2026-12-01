@@ -266,6 +266,13 @@ func fromTable(root *ltable) DB {
 						}
 					}
 				}
+				if spells := tableOf(row.str["spells"]); spells != nil {
+					for j := 1; j <= spells.length(); j++ {
+						if sp, ok := num(spells.index(j)); ok {
+							p.Spells = append(p.Spells, int(sp))
+						}
+					}
+				}
 				c.Professions = append(c.Professions, p)
 			}
 		}

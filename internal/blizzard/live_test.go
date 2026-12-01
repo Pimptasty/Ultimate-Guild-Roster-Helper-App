@@ -293,3 +293,82 @@ func TestLiveTalents(t *testing.T) {
 		}
 	}
 }
+
+// TestLiveRecipes learns whether Forever's game data gives a known recipe's
+// spell id, for Ultimate Profession Master's request to read spell ids
+// straight from the app (inbox thread 99b717fa). It takes the first members at
+// level 10+ with professions until it has up to five recipes per profession,
+// asks /data/wow/recipe/{id} in the static namespace for each, and logs the
+// reply's top-level fields and any field naming a spell. Replies are saved
+// under testdata/live/recipes/.
+func TestLiveRecipes(t *testing.T) {
+	c, region := liveClient(t)
+	ctx := context.Background()
+	members, err := c.GuildRoster(ctx, Slug(liveGuild(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join("testdata", "live", "recipes")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	limit := rate.NewLimiter(10, 1)
+	get := func(path, ns string) ([]byte, error) {
+		if err := limit.Wait(ctx); err != nil {
+			return nil, err
+		}
+		return c.GetRaw(ctx, path, ns)
+	}
+
+	perProf := map[string][]int{}
+	for _, m := range members {
+		if m.Level < 10 || len(perProf) >= 8 {
+			continue
+		}
+		if err := limit.Wait(ctx); err != nil {
+			t.Fatal(err)
+		}
+		profs, err := c.Professions(ctx, m.Slug)
+		if err != nil {
+			continue
+		}
+		for _, p := range profs {
+			for _, id := range p.RecipeIDs {
+				if len(perProf[p.Name]) < 5 {
+					perProf[p.Name] = append(perProf[p.Name], id)
+				}
+			}
+		}
+	}
+
+	static := c.StaticNamespace()
+	asked, withSpell := 0, 0
+	for prof, ids := range perProf {
+		for _, id := range ids {
+			body, err := get(fmt.Sprintf("/data/wow/recipe/%d", id), static)
+			asked++
+			if err != nil {
+				t.Logf("%s recipe %d in %s: %v", prof, id, static, err)
+				continue
+			}
+			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-recipe-%d.json", region, id)), body, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var top map[string]json.RawMessage
+			_ = json.Unmarshal(body, &top)
+			keys := make([]string, 0, len(top))
+			spell := ""
+			for k, v := range top {
+				keys = append(keys, k)
+				if strings.Contains(strings.ToLower(k), "spell") {
+					spell += " " + k + "=" + truncate(string(v), 120)
+				}
+			}
+			if spell != "" {
+				withSpell++
+			}
+			t.Logf("%s recipe %d: fields %v; spell fields:%s", prof, id, keys, spell)
+		}
+	}
+	t.Logf("SUMMARY %d recipes asked, %d replies name a spell", asked, withSpell)
+}

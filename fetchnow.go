@@ -10,6 +10,7 @@ import (
 
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/fetch"
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/savedvars"
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wago"
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -40,6 +41,11 @@ type FetchSummary struct {
 	Writes  []savedvars.WriteResult `json:"writes"`
 	Errors  []string                `json:"errors"` // folders that could not be written
 	Stopped bool                    `json:"stopped"`
+	// SpellsBuild is the game build the recipes' spell ids came from;
+	// SpellsError is why none were written (wago.tools unreachable with
+	// nothing cached). Both empty when there were no recipes to look up.
+	SpellsBuild string `json:"spellsBuild"`
+	SpellsError string `json:"spellsError"`
 }
 
 // fetchState is the running fetch, so StopFetch can end it.
@@ -115,6 +121,28 @@ func (s *AppService) FetchNow() (FetchSummary, error) {
 		sum.Guilds = append(sum.Guilds, gs)
 	}
 
+	// Each known recipe's spell id, from the game's own data (Ultimate
+	// Profession Master's request, inbox thread 99b717fa). A failure here
+	// costs only the spells: the rest of the fetch is still written.
+	if s.recipeSpells != nil && hasRecipes(characters) {
+		table, build, err := s.recipeSpells(ctx)
+		switch {
+		case errors.Is(err, context.Canceled):
+			sum.Stopped = true
+			return sum, nil
+		case err != nil:
+			sum.SpellsError = err.Error()
+		default:
+			sum.SpellsBuild = build
+			for k, c := range characters {
+				for i := range c.Professions {
+					c.Professions[i].Spells = wago.Spells(c.Professions[i].Recipes, table)
+				}
+				characters[k] = c
+			}
+		}
+	}
+
 	// The file has one region; it is the first guild's (a mixed-region setup
 	// is still written, with every character in it).
 	opt := savedvars.WriteOptions{Region: cfg.Guilds[0].Region, Debug: cfg.Debug, Backup: cfg.Backup}
@@ -127,6 +155,18 @@ func (s *AppService) FetchNow() (FetchSummary, error) {
 		sum.Writes = append(sum.Writes, res)
 	}
 	return sum, nil
+}
+
+// hasRecipes reports whether any fetched profession lists a recipe.
+func hasRecipes(characters map[string]savedvars.Character) bool {
+	for _, c := range characters {
+		for _, p := range c.Professions {
+			if len(p.Recipes) > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // StopFetch ends a running fetch. Nothing is written for a stopped fetch.

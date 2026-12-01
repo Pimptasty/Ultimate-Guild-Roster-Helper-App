@@ -106,6 +106,13 @@ func characterTable(c Character) *table {
 				}
 				row.set("recipes", recipes)
 			}
+			if len(p.Spells) > 0 {
+				spells := &table{}
+				for _, id := range p.Spells {
+					spells.items = append(spells.items, id)
+				}
+				row.set("spells", spells)
+			}
 			profs.items = append(profs.items, row)
 		}
 		t.set("professions", profs)

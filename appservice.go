@@ -9,6 +9,7 @@ import (
 
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/blizzard"
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/config"
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wago"
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -23,7 +24,10 @@ type AppService struct {
 	rememberedID secretStore
 	// newClient makes the Blizzard client; tests swap in a fake server.
 	newClient func(ctx context.Context, region, clientID, secret string) (*blizzard.Client, error)
-	fetching  fetchState
+	// recipeSpells gives recipe id -> spell id and the game build it came
+	// from (internal/wago). nil writes no spells; tests swap in a fake.
+	recipeSpells func(ctx context.Context) (map[int]int, string, error)
+	fetching     fetchState
 
 	// Test seams, nil in the app: an event sink, a WoW-running check and a clock.
 	emitter   func(name string, data any)
@@ -38,9 +42,13 @@ func NewAppService() (*AppService, error) {
 	if err != nil {
 		return nil, err
 	}
+	src, err := wago.New()
+	if err != nil {
+		return nil, err
+	}
 	return &AppService{
 		configPath: path, secrets: osKeyring{}, rememberedID: keyringItem(keyringClientIDUser),
-		newClient: blizzard.NewClient,
+		newClient: blizzard.NewClient, recipeSpells: src.RecipeSpells,
 	}, nil
 }
 

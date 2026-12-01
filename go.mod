@@ -3,6 +3,7 @@ module github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App
 go 1.26.0
 
 require (
+	github.com/hashicorp/go-version v1.9.0
 	github.com/shirou/gopsutil/v4 v4.26.10
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/yuin/gopher-lua v1.1.2

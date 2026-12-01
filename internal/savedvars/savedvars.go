@@ -77,4 +77,8 @@ type Profession struct {
 	SkillRank int
 	SkillMax  int
 	Recipes   []int // the Web API's recipe ids
+	// Spells is the spell id of each known recipe the app could look up
+	// (internal/wago), in Recipes' order; a recipe with no known spell is
+	// left out, never written as 0.
+	Spells []int
 }
