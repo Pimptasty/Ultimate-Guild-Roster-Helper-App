@@ -1,6 +1,6 @@
 # Privacy Policy for Ultimate Guild Roster Helper
 
-Last updated: November 25, 2026
+Last updated: November 30, 2026
 
 This Privacy Policy explains what information Ultimate Guild Roster Helper
 ("the App", "we", "our" or "us") handles and how. The App is a free Windows
@@ -28,7 +28,7 @@ To work, the App stores the following on your computer only:
 - **Guild data.** For each guild member that Blizzard's API returns: character
   name, level, class, race, item level, last login time, professions, known
   recipes and talent specialization, including the points spent in each talent
-  tree. This is written into the addon's
+  tree and the individual talents chosen. This is written into the addon's
   SavedVariables file (`Ultimate Guild Roster Helper.lua`) in the World of
   Warcraft folders you choose, with a backup copy (`.lua.bak`) of the previous
   file.

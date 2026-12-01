@@ -102,8 +102,12 @@ func TestSpecializations(t *testing.T) {
 	}
 	want := []Spec{
 		// 25 points beats Beast Mastery's 5; the trees keep the reply's order.
+		// Talents tree by tree in the reply's order; the rank-0 Careful Aim
+		// entry is left out.
 		{ID: 163, Name: "Marksmanship", Active: true, Trees: []Tree{
-			{ID: 50, Name: "Beast Mastery", Points: 5}, {ID: 163, Name: "Marksmanship", Points: 25}}},
+			{ID: 50, Name: "Beast Mastery", Points: 5}, {ID: 163, Name: "Marksmanship", Points: 25}},
+			Talents: []Talent{
+				{TalentID: 134422, SpellID: 19552, Rank: 5}, {TalentID: 134476, SpellID: 19426, Rank: 5}}},
 		{ID: 51, Name: "Survival", Active: false, Trees: []Tree{{ID: 51, Name: "Survival", Points: 30}}},
 	}
 	if !reflect.DeepEqual(got, want) {

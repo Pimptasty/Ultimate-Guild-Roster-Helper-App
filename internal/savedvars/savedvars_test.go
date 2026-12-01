@@ -24,7 +24,10 @@ func sample() DB {
 					Trees: []Tree{
 						{Name: "Beast Mastery", Points: 9}, {Name: "Marksmanship", Points: 25}, {Name: "Survival", Points: 0}},
 					OtherTrees: []Tree{
-						{Name: "Beast Mastery", Points: 0}, {Name: "Marksmanship", Points: 4}, {Name: "Survival", Points: 30}}},
+						{Name: "Beast Mastery", Points: 0}, {Name: "Marksmanship", Points: 4}, {Name: "Survival", Points: 30}},
+					Talents: []Talent{
+						{SpellID: 19426, TalentID: 134476, Rank: 5}, {SpellID: 1223984, TalentID: 134473, Rank: 2}},
+					OtherTalents: []Talent{{SpellID: 24293, TalentID: 134461, Rank: 1}}},
 			},
 			`Odd "Quote\Back` + "\x01" + ` Ünï`: {Name: "Odd"},
 		},
@@ -74,6 +77,11 @@ func TestEncodeRunsInLua51(t *testing.T) {
 		assert(c.spec.trees[2].name == "Marksmanship" and c.spec.trees[2].points == 25)
 		assert(c.spec.trees[3].name == "Survival" and c.spec.trees[3].points == 0)
 		assert(#c.spec.otherTrees == 3 and c.spec.otherTrees[3].points == 30)
+		-- Dibs' request (inbox thread f8e3031f): each talent with points.
+		assert(#c.spec.talents == 2)
+		assert(c.spec.talents[1].spellId == 19426 and c.spec.talents[1].talentId == 134476 and c.spec.talents[1].rank == 5)
+		assert(c.spec.talents[2].spellId == 1223984 and c.spec.talents[2].rank == 2)
+		assert(#c.spec.otherTalents == 1 and c.spec.otherTalents[1].spellId == 24293)
 		assert(db.characters['Odd "Quote\\Back\001 Ünï'] ~= nil)
 		assert(db.characters['Odd "Quote\\Back\001 Ünï'].spec == nil, "no spec table when there is none")
 		assert(db.characters['Odd "Quote\\Back\001 Ünï'] ~= nil)
@@ -178,6 +186,29 @@ func TestDecodeDamagedTrees(t *testing.T) {
 	s := db.Characters["A B"].Spec
 	if s.Active != "Fury" || s.Trees != nil || s.OtherTrees != nil {
 		t.Fatalf("spec %+v: damaged trees must be dropped, the rest kept", s)
+	}
+}
+
+// A talents row with no rank, or with neither id, is skipped on its own: unlike
+// trees, the list's order carries no meaning.
+func TestDecodeDamagedTalents(t *testing.T) {
+	src := `UGRHelperDB = { ["characters"] = { ["A B"] = { ["spec"] = {
+		["active"] = "Fury",
+		["talents"] = {
+			{ ["spellId"] = 12345, ["talentId"] = 678, ["rank"] = 3 },
+			{ ["spellId"] = 1 },
+			{ ["rank"] = 2 },
+			"not a row",
+			{ ["talentId"] = 999, ["rank"] = 1 },
+		},
+	} } } }`
+	db, err := Decode([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Talent{{SpellID: 12345, TalentID: 678, Rank: 3}, {TalentID: 999, Rank: 1}}
+	if got := db.Characters["A B"].Spec.Talents; !reflect.DeepEqual(got, want) {
+		t.Fatalf("talents %+v, want %+v", got, want)
 	}
 }
 

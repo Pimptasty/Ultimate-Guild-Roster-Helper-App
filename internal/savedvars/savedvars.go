@@ -48,6 +48,20 @@ type Spec struct {
 	// talents as 09/37/05.
 	Trees      []Tree
 	OtherTrees []Tree
+	// Each talent with points in it: the active loadout's, and the second
+	// loadout's. Left out when unknown. Requested by Dibs (inbox thread
+	// f8e3031f) to draw a member's build on the talent tree; the character's
+	// UpdatedAt is when they were fetched.
+	Talents      []Talent
+	OtherTalents []Talent
+}
+
+// Talent is one talent with points in it. SpellID is one id per talent, the
+// same at every rank; TalentID is the armory's own talent id.
+type Talent struct {
+	SpellID  int
+	TalentID int
+	Rank     int
 }
 
 // Tree is one talent tree and the points spent in it.

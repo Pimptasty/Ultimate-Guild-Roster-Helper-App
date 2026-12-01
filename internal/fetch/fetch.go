@@ -192,10 +192,21 @@ func Convert(ch blizzard.Character, profs []blizzard.Profession, specs []blizzar
 		case s.Active && out.Spec.Active == "":
 			out.Spec.Active, out.Spec.ActiveID = s.Name, s.ID
 			out.Spec.Trees = Trees(s.Trees, classTrees)
+			out.Spec.Talents = talents(s.Talents)
 		case !s.Active && out.Spec.Other == "":
 			out.Spec.Other, out.Spec.OtherID = s.Name, s.ID
 			out.Spec.OtherTrees = Trees(s.Trees, classTrees)
+			out.Spec.OtherTalents = talents(s.Talents)
 		}
+	}
+	return out
+}
+
+// talents copies a loadout's talents into the file's form.
+func talents(in []blizzard.Talent) []savedvars.Talent {
+	var out []savedvars.Talent
+	for _, t := range in {
+		out = append(out, savedvars.Talent{SpellID: t.SpellID, TalentID: t.TalentID, Rank: t.Rank})
 	}
 	return out
 }

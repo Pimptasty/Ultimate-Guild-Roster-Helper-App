@@ -167,10 +167,21 @@ func (c *Client) Professions(ctx context.Context, slug string) ([]Profession, er
 // Spec is the specialization of one talent loadout: the talent tree with the
 // most points spent.
 type Spec struct {
-	ID     int
-	Name   string
-	Active bool   // the loadout in use
-	Trees  []Tree // every tree the API lists for the loadout, in its order
+	ID      int
+	Name    string
+	Active  bool     // the loadout in use
+	Trees   []Tree   // every tree the API lists for the loadout, in its order
+	Talents []Talent // every talent with a rank, tree by tree in the API's order
+}
+
+// Talent is one talent a loadout has points in. Forever lists only talents
+// with a rank above 0. SpellID is one id per talent, the same at every rank
+// (live probe TestLiveTalents, 2026-11-24: Careful Aim is spell 1223984 at
+// rank 2 and at rank 5); TalentID is the armory's own talent id.
+type Talent struct {
+	TalentID int
+	SpellID  int
+	Rank     int
 }
 
 // Tree is one talent tree. Points is what a loadout spent in it; a class's
@@ -192,6 +203,13 @@ type specializationsReply struct {
 		Trees    []struct {
 			Specialization idRef `json:"specialization"`
 			SpentPoints    int   `json:"spent_points"`
+			Talents        []struct {
+				Talent       idRef `json:"talent"`
+				SpellTooltip struct {
+					Spell idRef `json:"spell"`
+				} `json:"spell_tooltip"`
+				Rank int `json:"talent_rank"`
+			} `json:"talents"`
 		} `json:"specializations"`
 	} `json:"specialization_groups"`
 }
@@ -209,6 +227,11 @@ func (c *Client) Specializations(ctx context.Context, slug string) ([]Spec, erro
 		best, points := Spec{Active: g.IsActive}, 0
 		for _, t := range g.Trees {
 			best.Trees = append(best.Trees, Tree{ID: t.Specialization.ID, Name: t.Specialization.Name, Points: t.SpentPoints})
+			for _, tl := range t.Talents {
+				if tl.Rank > 0 {
+					best.Talents = append(best.Talents, Talent{TalentID: tl.Talent.ID, SpellID: tl.SpellTooltip.Spell.ID, Rank: tl.Rank})
+				}
+			}
 			if t.SpentPoints > points {
 				best.ID, best.Name, points = t.Specialization.ID, t.Specialization.Name, t.SpentPoints
 			}

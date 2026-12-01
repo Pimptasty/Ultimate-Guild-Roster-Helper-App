@@ -1,5 +1,5 @@
 Copies your guild's World of Warcraft Armory data into the Ultimate Guild Roster Helper addon's file
-Downloads each member's level, class, race, item level, last login, professions, known recipes, spec and talent points per tree
+Downloads each member's level, class, race, item level, last login, professions, known recipes, spec, talent points per tree and individual talents
 Uses Blizzard's official Battle.net API with your own free Client ID and Client Secret
 Setup wizard finds your World of Warcraft account folders and shows where the addon is installed
 Checks each guild as you add it and shows its member count

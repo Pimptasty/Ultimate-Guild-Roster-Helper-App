@@ -167,6 +167,14 @@ through the addon's `UGRHelper.API`, never `UGRHelperDB` directly. In short:
   active and second loadout's trees in game order, each `{ name, points }`,
   with `points` written even when 0. Left out when unknown. The addon's
   contract gets the same fields through its own request from UGR.
+- `spec.talents` and `spec.otherTalents` (requested by Dibs on inbox thread
+  `f8e3031f`, 2026-11-30, to draw a member's build on the talent tree): each
+  talent with points in it, as `{ spellId, talentId, rank }`. The armory gives
+  one spell id per talent, the same at every rank (Careful Aim is 1223984 at
+  rank 2 and at rank 5 in the live probe), and lists no talent at rank 0.
+  The character's `updated_at` is the fetch time Dibs uses; a refreshed
+  character's whole record is replaced, so it always dates these talents.
+  Classic Era is not covered: the app fetches WoW Forever only.
 
 Agreed with the addon on inbox thread `2d37367f` (2026-11-20), pending its
 answer:

@@ -7,7 +7,7 @@ IMPORTANT: the app needs your own Client ID and Client Secret to work. You creat
 WHAT IT DOES, STEP BY STEP
 1. You press Fetch now.
 2. The app asks Blizzard's official Armory service (the Battle.net API) for your guild's member list.
-3. For each member, it downloads their public character profile: name, level, class, race, item level, last login, professions with skill levels and known recipes, and talent specialization with the points spent in each talent tree.
+3. For each member, it downloads their public character profile: name, level, class, race, item level, last login, professions with skill levels and known recipes, and talent specialization with the points spent in each talent tree and the individual talents chosen.
 4. It writes that data into one file, Ultimate Guild Roster Helper.lua, in the World of Warcraft account folders you choose.
 5. Next time you log in, the Ultimate Guild Roster Helper addon reads the file. Your guild's professions and recipes are then available in game.
 

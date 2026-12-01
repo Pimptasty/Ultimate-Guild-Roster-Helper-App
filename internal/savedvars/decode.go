@@ -199,6 +199,29 @@ func treesOf(v any) []Tree {
 	return out
 }
 
+// talentsOf reads a spec's talents list. Unlike trees, order carries no
+// meaning, so a row without a numeric rank or any id is skipped on its own.
+func talentsOf(v any) []Talent {
+	t := tableOf(v)
+	if t == nil {
+		return nil
+	}
+	var out []Talent
+	for i := 1; i <= t.length(); i++ {
+		row := tableOf(t.index(i))
+		if row == nil {
+			continue
+		}
+		rank, ok := num(row.str["rank"])
+		tl := Talent{SpellID: intOf(row.str["spellId"]), TalentID: intOf(row.str["talentId"]), Rank: int(rank)}
+		if !ok || (tl.SpellID == 0 && tl.TalentID == 0) {
+			continue
+		}
+		out = append(out, tl)
+	}
+	return out
+}
+
 func fromTable(root *ltable) DB {
 	db := DB{Characters: map[string]Character{}}
 	if meta := tableOf(root.str["metadata"]); meta != nil {
@@ -251,6 +274,7 @@ func fromTable(root *ltable) DB {
 				Active: str(st.str["active"]), ActiveID: intOf(st.str["activeId"]),
 				Other: str(st.str["other"]), OtherID: intOf(st.str["otherId"]),
 				Trees: treesOf(st.str["trees"]), OtherTrees: treesOf(st.str["otherTrees"]),
+				Talents: talentsOf(st.str["talents"]), OtherTalents: talentsOf(st.str["otherTalents"]),
 			}
 		}
 		db.Characters[key] = c

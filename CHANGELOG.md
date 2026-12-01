@@ -1,6 +1,26 @@
 # Changelog
 
-## [0.1.0] - unreleased
+## [0.1.2] - unreleased
+
+Package version 0.1.2.0. The 0.1.1.0 Store package was built on 2026-11-28 at
+18:21, before the two changes below, so neither is in 0.1.1.
+
+### Fetch
+
+- Individual talents (`spec.talents` and `spec.otherTalents`) for the active
+  and second spec: each talent with points in it, as `{ spellId, talentId,
+  rank }`. The armory gives one spell id per talent, the same at every rank.
+  The character's `updated_at` is when they were fetched. Requested by Dibs, to
+  draw a guild member's build on the talent tree.
+- Switching between the Dashboard and Settings no longer shifts the page
+  sideways: room for the scrollbar is always kept, so a tab tall enough to
+  scroll does not narrow the page. Reported on Discord.
+
+## [0.1.1] - 2026-11-28
+
+Package version 0.1.1.0, uploaded to the Store on 2026-11-28. The first Store
+submission (2026-11-22) was package 0.1.0.0, and the Store refuses a second
+package with the same version, so everything since then shipped as 0.1.1.
 
 The first release: a Windows app that downloads a WoW Forever guild's profession
 and spec data from Blizzard's API and writes it into the Ultimate Guild Roster

@@ -270,6 +270,25 @@ func TestConvertSecondLoadoutTrees(t *testing.T) {
 	}
 }
 
+func TestConvertTalents(t *testing.T) {
+	specs := []blizzard.Spec{
+		{ID: 163, Name: "Marksmanship", Active: true, Talents: []blizzard.Talent{{TalentID: 134476, SpellID: 19426, Rank: 5}}},
+		{ID: 51, Name: "Survival", Active: false, Talents: []blizzard.Talent{{TalentID: 134461, SpellID: 24293, Rank: 1}}},
+	}
+	got := Convert(blizzard.Character{Name: "A"}, nil, specs, nil, time.Unix(1795200000, 0))
+	if want := []savedvars.Talent{{SpellID: 19426, TalentID: 134476, Rank: 5}}; !reflect.DeepEqual(got.Spec.Talents, want) {
+		t.Fatalf("talents %+v, want %+v", got.Spec.Talents, want)
+	}
+	if want := []savedvars.Talent{{SpellID: 24293, TalentID: 134461, Rank: 1}}; !reflect.DeepEqual(got.Spec.OtherTalents, want) {
+		t.Fatalf("other talents %+v, want %+v", got.Spec.OtherTalents, want)
+	}
+	// Dibs uses updated_at as the talents' fetch time: it must be the fetch's
+	// start time, not the file's write time.
+	if got.UpdatedAt != 1795200000 {
+		t.Fatalf("updated_at %d, want the fetch time", got.UpdatedAt)
+	}
+}
+
 func TestGuildUnknown(t *testing.T) {
 	if _, err := Guild(context.Background(), fakeClient(t), "Nobody", "nobody", Levels{}, time.Now(), nil); err == nil {
 		t.Fatal("an unknown guild must be an error")

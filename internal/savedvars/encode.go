@@ -123,6 +123,12 @@ func characterTable(c Character) *table {
 		if len(s.OtherTrees) > 0 {
 			spec.set("otherTrees", treesTable(s.OtherTrees))
 		}
+		if len(s.Talents) > 0 {
+			spec.set("talents", talentsTable(s.Talents))
+		}
+		if len(s.OtherTalents) > 0 {
+			spec.set("otherTalents", talentsTable(s.OtherTalents))
+		}
 		t.set("spec", spec)
 	}
 	return t
@@ -136,6 +142,19 @@ func treesTable(trees []Tree) *table {
 		row := &table{}
 		row.setNonZero("name", tr.Name)
 		row.set("points", tr.Points)
+		out.items = append(out.items, row)
+	}
+	return out
+}
+
+// talentsTable is a loadout's talents, one row each.
+func talentsTable(talents []Talent) *table {
+	out := &table{}
+	for _, tl := range talents {
+		row := &table{}
+		row.setNonZero("spellId", tl.SpellID)
+		row.setNonZero("talentId", tl.TalentID)
+		row.set("rank", tl.Rank)
 		out.items = append(out.items, row)
 	}
 	return out
@@ -199,7 +218,7 @@ func writeString(b *bytes.Buffer, s string) {
 }
 
 func indent(b *bytes.Buffer, depth int) {
-	for i := 0; i < depth; i++ {
+	for range depth {
 		b.WriteString("    ")
 	}
 }
