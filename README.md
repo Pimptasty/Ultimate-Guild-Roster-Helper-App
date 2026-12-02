@@ -32,7 +32,11 @@ Guild Roster's roster. The design is in
   add a WoW install folder (needed on Linux, inside the Wine/Proton prefix) or
   a SavedVariables folder by hand.
 - **Settings tab**: change any of the above, plus two options: back up the
-  file before writing, and turn on the addon's login report.
+  file before writing, and turn on the addon's login report. Its **About**
+  panel shows the app's version; in the installed MSIX package it also has
+  **Check for updates**, which opens the app's Microsoft Store page, where the
+  Store offers an update when there is one. An unpackaged copy says it is not
+  updated automatically.
 - **Dashboard tab**: **Fetch now** refuses while WoW is running, then fetches
   every guild member's profile and professions (with live progress and a
   **Stop** button) and writes `Ultimate Guild Roster Helper.lua` into every

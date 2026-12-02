@@ -2,12 +2,30 @@
   import ClientForm from "./lib/ClientForm.svelte";
   import GuildList from "./lib/GuildList.svelte";
   import FolderList from "./lib/FolderList.svelte";
-  import { AppService, errText, normalize, type Config } from "./lib/api";
+  import { onMount } from "svelte";
+  import { AppService, errText, normalize, type AppInfo, type Config } from "./lib/api";
 
   let { config = $bindable() }: { config: Config } = $props();
 
   let message = $state("");
   let failed = $state(false);
+
+  let info = $state<AppInfo | null>(null);
+  let updateError = $state("");
+
+  onMount(async () => {
+    info = await AppService.GetAppInfo();
+  });
+
+  // The Store page offers Update when a newer version is out.
+  async function checkForUpdates() {
+    try {
+      updateError = "";
+      await AppService.OpenStorePage();
+    } catch (e) {
+      updateError = errText(e);
+    }
+  }
 
   async function save() {
     try {
@@ -62,6 +80,23 @@
     <p class="muted indent">
       Members outside the range are not fetched. Data already saved for them is kept.
     </p>
+  {/if}
+</div>
+
+<div class="panel stack">
+  <h2>About</h2>
+  <p>Version {info?.version || "unknown (development build)"}</p>
+  {#if info?.from_store}
+    <div class="row">
+      <button onclick={checkForUpdates}>Check for updates</button>
+      {#if updateError}<span class="error">{updateError}</span>{/if}
+    </div>
+    <p class="muted">
+      Opens this app's page in the Microsoft Store, which shows an Update button when a newer
+      version is out. The Store also updates the app by itself when App updates is on in its settings.
+    </p>
+  {:else if info}
+    <p class="muted">This copy was not installed from the Microsoft Store, so it is not updated automatically.</p>
   {/if}
 </div>
 

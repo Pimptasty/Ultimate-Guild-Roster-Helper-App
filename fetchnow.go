@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"sync"
 	"time"
@@ -115,9 +116,7 @@ func (s *AppService) FetchNow() (FetchSummary, error) {
 			gs.Error = err.Error()
 		}
 		gs.Members, gs.Fetched, gs.Skipped, gs.OutOfRange, gs.Failed = res.Members, len(res.Characters), res.Skipped, res.OutOfRange, res.Failed
-		for k, v := range res.Characters {
-			characters[k] = v
-		}
+		maps.Copy(characters, res.Characters)
 		sum.Guilds = append(sum.Guilds, gs)
 	}
 

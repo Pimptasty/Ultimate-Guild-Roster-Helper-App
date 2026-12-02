@@ -6,6 +6,7 @@ export { AppService } from "../../bindings/github.com/Pimptasty/Ultimate-Guild-R
 // types only: build plain objects, never `new Guild(...)`.
 import type { Config as GoConfig, Guild } from "../../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/config/models.js";
 export type { Guild };
+export type { AppInfo } from "../../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/models.js";
 export type { Folder } from "../../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths/models.js";
 
 // Go sends an empty list as null, so the generated Config types every list as

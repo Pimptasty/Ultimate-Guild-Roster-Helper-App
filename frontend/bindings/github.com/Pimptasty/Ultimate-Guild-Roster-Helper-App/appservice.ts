@@ -40,6 +40,13 @@ export function FetchNow(): $CancellablePromise<$models.FetchSummary> {
 }
 
 /**
+ * GetAppInfo reports this copy's version and whether the Store installed it.
+ */
+export function GetAppInfo(): $CancellablePromise<$models.AppInfo> {
+    return $Call.ByID(4184398461);
+}
+
+/**
  * GetConfig returns the saved settings, or the defaults on first run. A
  * settings file with no Client ID takes the remembered one, if there is one.
  */
@@ -76,6 +83,14 @@ export function IsSetUp(): $CancellablePromise<boolean> {
  */
 export function LookUpGuild(clientID: string, region: string, name: string): $CancellablePromise<$models.GuildLookup> {
     return $Call.ByID(1404007831, clientID, region, name);
+}
+
+/**
+ * OpenStorePage opens the app's page in the Microsoft Store app, which offers
+ * the update when a newer version is out.
+ */
+export function OpenStorePage(): $CancellablePromise<void> {
+    return $Call.ByID(3605861864);
 }
 
 /**

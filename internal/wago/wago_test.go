@@ -3,12 +3,12 @@ package wago
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -35,14 +35,14 @@ func (f *fake) server(t *testing.T) *httptest.Server {
 		if r.Header.Get("User-Agent") != "UGRHelperApp" {
 			t.Errorf("User-Agent %q", r.Header.Get("User-Agent"))
 		}
-		switch {
-		case r.URL.Path == "/api/builds":
+		switch r.URL.Path {
+		case "/api/builds":
 			if f.buildErr {
 				http.Error(w, "down", http.StatusBadGateway)
 				return
 			}
 			w.Write([]byte(f.builds))
-		case r.URL.Path == "/db2/SkillLineAbility/csv":
+		case "/db2/SkillLineAbility/csv":
 			body, ok := f.tables[r.URL.Query().Get("build")]
 			if !ok {
 				http.NotFound(w, r)
@@ -194,7 +194,7 @@ func TestRecipeSpellsRefusesShortExport(t *testing.T) {
 	var big strings.Builder
 	big.WriteString("ID,Spell\n")
 	for i := 1; i <= 100; i++ {
-		big.WriteString(strconv.Itoa(i) + "," + strconv.Itoa(i+1000) + "\n")
+		fmt.Fprintf(&big, "%d,%d\n", i, i+1000)
 	}
 	f := &fake{builds: `{"wowf":["1.60.1.80000"]}`, tables: map[string]string{"1.60.1.80000": "ID,Spell\n1,1001\n"}}
 	s := source(t, f)

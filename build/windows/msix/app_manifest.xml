@@ -10,7 +10,7 @@
   <Identity 
     Name="Pmptasty.UltimateGuildRosterHelper"
     Publisher="CN=5BDA9F96-9FFB-44A6-BDDB-0293F7EDF859"
-    Version="0.1.3.0"
+    Version="0.1.4.0"
     ProcessorArchitecture="x64" />
   
   <Properties>

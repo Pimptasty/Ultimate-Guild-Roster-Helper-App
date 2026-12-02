@@ -1,8 +1,23 @@
 # Changelog
 
-## [0.1.3] - unreleased
+## [0.1.4] - unreleased
 
-Package version 0.1.3.0.
+Package version 0.1.4.0.
+
+### Settings
+
+- An **About** panel shows the app's version, read from the version the build
+  stamps into the program file. A copy installed from the Microsoft Store gets
+  a **Check for updates** button that opens the app's Store page
+  (`ms-windows-store://pdp/?ProductId=9P66Q2WN643C`), where the Store offers
+  the update; whether this is the Store package is asked of Windows
+  (`GetCurrentPackageFullName`). Any other copy says it is not updated
+  automatically. Requested on Discord. A notice that pops up by itself when an
+  update is out is not in this version.
+
+## [0.1.3] - 2026-12-01
+
+Package version 0.1.3.0, released on the Microsoft Store on 2026-12-01.
 
 ### Fetch
 

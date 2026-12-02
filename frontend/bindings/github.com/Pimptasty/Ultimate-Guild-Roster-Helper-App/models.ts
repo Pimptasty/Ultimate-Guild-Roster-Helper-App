@@ -9,6 +9,23 @@ import * as fetch$0 from "./internal/fetch/models.js";
 import * as savedvars$0 from "./internal/savedvars/models.js";
 
 /**
+ * AppInfo is what Settings shows about this copy of the app.
+ */
+export interface AppInfo {
+    /**
+     * Version is the version stamped into the program file, or "" when it
+     * cannot be read (a development build, or not Windows).
+     */
+    "version": string;
+
+    /**
+     * FromStore is true when this copy was installed as the Store package, so
+     * the Store can update it.
+     */
+    "from_store": boolean;
+}
+
+/**
  * FetchSummary is what Fetch now reports when it ends.
  */
 export interface FetchSummary {
