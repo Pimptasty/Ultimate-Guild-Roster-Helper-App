@@ -33,6 +33,10 @@ type AppService struct {
 	emitter   func(name string, data any)
 	gameCheck func() (string, error)
 	clock     func() time.Time
+	// Test seams for the update check, nil in the app: whether this is the
+	// Store package, and the Store's count of updates.
+	packaged     func() bool
+	storeUpdates func() (int, error)
 }
 
 // NewAppService uses the settings file in the user's config folder and the

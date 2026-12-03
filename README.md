@@ -37,6 +37,9 @@ Guild Roster's roster. The design is in
   **Check for updates**, which opens the app's Microsoft Store page, where the
   Store offers an update when there is one. An unpackaged copy says it is not
   updated automatically.
+- **Update notice**: at start-up the installed package asks the Microsoft
+  Store whether it has an update; if it does, a notice at the top of the
+  window offers **Update** (the Store page) or **Later**.
 - **Dashboard tab**: **Fetch now** refuses while WoW is running, then fetches
   every guild member's profile and professions (with live progress and a
   **Stop** button) and writes `Ultimate Guild Roster Helper.lua` into every

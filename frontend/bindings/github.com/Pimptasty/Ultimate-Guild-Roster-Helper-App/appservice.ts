@@ -23,6 +23,16 @@ import * as wowpaths$0 from "./internal/wowpaths/models.js";
 import * as $models from "./models.js";
 
 /**
+ * CheckForUpdate asks the Microsoft Store whether it has an update for this
+ * app; the UI shows a notice with an Update button when it does. A copy the
+ * Store did not install has nothing to ask, so it reports none. It returns
+ * once the Store answers.
+ */
+export function CheckForUpdate(): $CancellablePromise<boolean> {
+    return $Call.ByID(2651044200);
+}
+
+/**
  * DiscoverFolders lists the account SavedVariables folders under the default
  * WoW install folders and the roots the user added.
  */

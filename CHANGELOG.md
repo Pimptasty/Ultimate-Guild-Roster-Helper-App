@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.5] - unreleased
+
+Package version 0.1.5.0.
+
+### Updates
+
+- The app asks the Microsoft Store at start-up whether it has an update, and
+  when it does, a notice at the top of the window says a new version is
+  available, with **Update** (opens the app's Store page) and **Later**.
+  Requested on Discord. The check is the Store's own,
+  `StoreContext.GetAppAndOptionalStorePackageUpdatesAsync`, called through
+  WinRT with go-ole: no Go library generates the Store's interfaces
+  (saltosystems/winrt-go's output does not compile for them; zandercodes/gowinrt
+  is GPL-3.0), so the interface IDs and method positions come from the Windows
+  SDK 10.0.26100.0 headers. The app waits for the Store's completion callback
+  rather than polling. Only the Store-installed package asks; any other copy,
+  or a check that fails, shows no notice. Not yet seen to show the notice: that
+  needs a Store install with a newer version published.
+
 ## [0.1.4] - unreleased
 
 Package version 0.1.4.0.

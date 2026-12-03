@@ -9,8 +9,11 @@
   let setUp = $state(false);
   let tab = $state<"dashboard" | "settings">("dashboard");
   let loadError = $state("");
+  let updateAvailable = $state(false);
+  let updateError = $state("");
 
   onMount(async () => {
+    checkForUpdate();
     try {
       config = normalize(await AppService.GetConfig());
       setUp = await AppService.IsSetUp();
@@ -19,9 +22,36 @@
       loadError = errText(e);
     }
   });
+
+  // Asks the Microsoft Store once at start-up. A failed check shows nothing:
+  // the app works the same without it, and Settings still has the button.
+  async function checkForUpdate() {
+    try {
+      updateAvailable = await AppService.CheckForUpdate();
+    } catch {
+      updateAvailable = false;
+    }
+  }
+
+  async function update() {
+    try {
+      updateError = "";
+      await AppService.OpenStorePage();
+    } catch (e) {
+      updateError = errText(e);
+    }
+  }
 </script>
 
 <main>
+  {#if updateAvailable}
+    <div class="panel row update" role="alert">
+      <strong>A new version of the app is available.</strong>
+      <button class="primary" onclick={update}>Update</button>
+      <button onclick={() => (updateAvailable = false)}>Later</button>
+      {#if updateError}<span class="error">{updateError}</span>{/if}
+    </div>
+  {/if}
   {#if loadError}
     <div class="panel">
       <h2 class="error">Could not load settings</h2>
@@ -51,4 +81,5 @@
 <style>
   main { max-width: 960px; margin: 0 auto; padding: 1.2rem; }
   nav { margin-bottom: 1rem; }
+  .update { margin-bottom: 1rem; }
 </style>

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestFormatVersion(t *testing.T) {
 	// 0.1.3.0 as VS_FIXEDFILEINFO stores it: MS = 0<<16|1, LS = 3<<16|0.
@@ -27,6 +30,31 @@ func TestGetAppInfoUnpackaged(t *testing.T) {
 	}
 	if info.Version != "" {
 		t.Fatalf("a test binary reported version %q", info.Version)
+	}
+}
+
+func TestCheckForUpdate(t *testing.T) {
+	asked := false
+	count := func(n int, err error) func() (int, error) {
+		return func() (int, error) { asked = true; return n, err }
+	}
+	yes := func() bool { return true }
+
+	if got, err := (&AppService{packaged: yes, storeUpdates: count(1, nil)}).CheckForUpdate(); !got || err != nil {
+		t.Fatalf("one Store update: got %v, %v; want true, nil", got, err)
+	}
+	if got, err := (&AppService{packaged: yes, storeUpdates: count(0, nil)}).CheckForUpdate(); got || err != nil {
+		t.Fatalf("no Store update: got %v, %v; want false, nil", got, err)
+	}
+	if got, err := (&AppService{packaged: yes, storeUpdates: count(0, errors.New("offline"))}).CheckForUpdate(); got || err == nil {
+		t.Fatalf("Store error: got %v, %v; want false and the error", got, err)
+	}
+
+	// A copy the Store did not install must not ask the Store at all.
+	asked = false
+	no := func() bool { return false }
+	if got, err := (&AppService{packaged: no, storeUpdates: count(3, nil)}).CheckForUpdate(); got || err != nil || asked {
+		t.Fatalf("unpackaged: got %v, %v, asked %v; want false, nil, not asked", got, err, asked)
 	}
 }
 

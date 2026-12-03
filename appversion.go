@@ -28,13 +28,39 @@ type AppInfo struct {
 
 // GetAppInfo reports this copy's version and whether the Store installed it.
 func (s *AppService) GetAppInfo() AppInfo {
-	return AppInfo{Version: exeVersion(), FromStore: inStorePackage()}
+	return AppInfo{Version: exeVersion(), FromStore: s.isPackaged()}
+}
+
+func (s *AppService) isPackaged() bool {
+	if s.packaged != nil {
+		return s.packaged()
+	}
+	return inStorePackage()
+}
+
+// CheckForUpdate asks the Microsoft Store whether it has an update for this
+// app; the UI shows a notice with an Update button when it does. A copy the
+// Store did not install has nothing to ask, so it reports none. It returns
+// once the Store answers.
+func (s *AppService) CheckForUpdate() (bool, error) {
+	if !s.isPackaged() {
+		return false, nil
+	}
+	count := storeUpdateCount
+	if s.storeUpdates != nil {
+		count = s.storeUpdates
+	}
+	n, err := count()
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
 }
 
 // OpenStorePage opens the app's page in the Microsoft Store app, which offers
 // the update when a newer version is out.
 func (s *AppService) OpenStorePage() error {
-	if !inStorePackage() {
+	if !s.isPackaged() {
 		return errors.New("this copy was not installed from the Microsoft Store")
 	}
 	app := application.Get()
