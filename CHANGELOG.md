@@ -1,8 +1,9 @@
 # Changelog
 
-## [0.1.5] - unreleased
+## [0.1.5] - 2026-12-02
 
-Package version 0.1.5.0.
+Package version 0.1.5.0, released on the Microsoft Store on 2026-12-02. It
+carries the 0.1.4 changes below as well.
 
 ### Updates
 
@@ -19,9 +20,10 @@ Package version 0.1.5.0.
   or a check that fails, shows no notice. Not yet seen to show the notice: that
   needs a Store install with a newer version published.
 
-## [0.1.4] - unreleased
+## [0.1.4] - 2026-12-02
 
-Package version 0.1.4.0.
+Package version 0.1.4.0, built and tested on 2026-12-02; these changes reached
+the Store in 0.1.5.
 
 ### Settings
 
