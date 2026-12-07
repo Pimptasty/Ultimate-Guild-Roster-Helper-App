@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths"
@@ -136,6 +137,7 @@ func TestSaveConfigWakesTheWatch(t *testing.T) {
 // nothing pressed.
 func TestWatchGameFetchesWhenTheGameSaves(t *testing.T) {
 	s, folders, done := autoService(t)
+	running := playing(s)
 	<-s.configChanged.get() // the setup's own save
 	watching := make(chan struct{}, 1)
 	s.watching = func() { watching <- struct{}{} }
@@ -149,8 +151,63 @@ func TestWatchGameFetchesWhenTheGameSaves(t *testing.T) {
 	if res := <-done; res.Error != "" || len(res.Summary.Writes) != 2 {
 		t.Fatalf("result %+v", res)
 	}
+	if running.Load() {
+		t.Fatal("the fetch ran without waiting for the game to exit")
+	}
 	cancel()
 	<-stopped
+}
+
+// playing makes the game run until the watch waits for it to exit, and
+// returns whether it is running.
+func playing(s *AppService) *atomic.Bool {
+	var running atomic.Bool
+	running.Store(true)
+	s.gameCheck = func() (string, error) {
+		if running.Load() {
+			return "Wow.exe", nil
+		}
+		return "", nil
+	}
+	s.gameExit = func(context.Context) error {
+		running.Store(false)
+		return nil
+	}
+	return &running
+}
+
+// A logout saves one file per addon, and most of those writes reach the app
+// after the game has closed. Only the ones seen while the game runs count, so
+// one logout is one fetch (Discord bug report, 2026-12-07: fetch after fetch,
+// even after Stop).
+func TestOneLogoutIsOneFetch(t *testing.T) {
+	s, folders, done := autoService(t)
+	playing(s)
+	write := func(name string) fsnotify.Event {
+		return fsnotify.Event{Name: filepath.Join(folders[0], name), Op: fsnotify.Write}
+	}
+	s.onFolderEvent(context.Background(), write("Blizzard_Console.lua"))
+	if res := <-done; res.Error != "" {
+		t.Fatalf("result %+v", res)
+	}
+	for _, name := range []string{"Details.lua", "Questie.lua", "Questie.lua.bak", "WeakAuras.lua"} {
+		s.onFolderEvent(context.Background(), write(name))
+	}
+	if len(done) != 0 {
+		t.Fatalf("writes after the game closed fetched again: %+v", <-done)
+	}
+}
+
+// Something else writing in the folder while the game is closed, such as a
+// backup or sync program, is not a logout.
+func TestWriteWithGameClosedDoesNotFetch(t *testing.T) {
+	s, folders, done := autoService(t)
+	exited := false
+	s.gameExit = func(context.Context) error { exited = true; return nil }
+	s.onFolderEvent(context.Background(), fsnotify.Event{Name: filepath.Join(folders[0], "Other.lua"), Op: fsnotify.Write})
+	if len(done) != 0 || exited {
+		t.Fatalf("fetched (exit waited: %v) for a write with the game closed", exited)
+	}
 }
 
 func TestFetchNowRefusesGameStartedDuringFetch(t *testing.T) {

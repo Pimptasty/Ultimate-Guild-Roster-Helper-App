@@ -15,8 +15,8 @@ import (
 // game reads the file only when it starts and rewrites it on logout, so the
 // time it is closed is the only safe time to write.
 //
-// Nothing here polls. The game writing its SavedVariables on logout is the
-// sign it was played; Windows then signals the game's own process handle when
+// Nothing here polls. The game writing its SavedVariables on logout, while it
+// is still running, is the sign it was played; Windows then signals the game's own process handle when
 // it exits; the fetch runs at once. The request asked for a minute's wait and
 // a second look; FetchNow's own look just before it writes covers a game
 // started in that time, and a minute is a guess the operator's no-timers rule
@@ -103,11 +103,7 @@ func (s *AppService) watchOnce(ctx context.Context) bool {
 			if !ok {
 				return waitForChange(ctx, changed)
 			}
-			if !gameWrite(ev) {
-				continue
-			}
-			s.fetchAfterGameExits(ctx)
-			drain(w.Events)
+			s.onFolderEvent(ctx, ev)
 		case _, ok := <-w.Errors:
 			if !ok {
 				return waitForChange(ctx, changed)
@@ -125,16 +121,26 @@ func waitForChange(ctx context.Context, changed chan struct{}) bool {
 	}
 }
 
-// drain drops the rest of a logout's writes, and the app's own, already
-// queued: they belong to the fetch that just ran.
-func drain(events chan fsnotify.Event) {
-	for {
-		select {
-		case <-events:
-		default:
-			return
-		}
+// onFolderEvent fetches after the game exits when ev is the game saving.
+//
+// Only a write made while the game is running is the game saving. A logout
+// saves one file per addon, and fsnotify hands them over one at a time, so most
+// arrive after the game has closed and the fetch has run. Counting those
+// started a fetch for each, one after another, even after Stop (Discord bug
+// report, 2026-12-07). Clearing the queue after a fetch could not stop it: the
+// rest were not queued yet.
+func (s *AppService) onFolderEvent(ctx context.Context, ev fsnotify.Event) {
+	if !gameWrite(ev) || !s.gameRunning() {
+		return
 	}
+	s.fetchAfterGameExits(ctx)
+}
+
+// gameRunning reports whether a WoW client is running now. A failed look
+// counts as not running: a missed fetch is better than an unwanted one.
+func (s *AppService) gameRunning() bool {
+	game, err := s.runningGame()
+	return err == nil && game != ""
 }
 
 // gameWrite reports whether ev is the game saving a file. The app's own file,

@@ -1,12 +1,12 @@
 {
 	"fixed": {
-		"file_version": "0.1.6",
-		"product_version": "0.1.6"
+		"file_version": "0.1.7",
+		"product_version": "0.1.7"
 	},
 	"info": {
 		"0409": {
-			"FileVersion": "0.1.6",
-			"ProductVersion": "0.1.6",
+			"FileVersion": "0.1.7",
+			"ProductVersion": "0.1.7",
 			"CompanyName": "Pimptasty",
 			"FileDescription": "Brings guild profession data into the Ultimate Guild Roster Helper addon",
 			"LegalCopyright": "Copyright 2026 Pimptasty",

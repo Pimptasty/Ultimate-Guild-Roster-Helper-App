@@ -1,6 +1,6 @@
 # Privacy Policy for Ultimate Guild Roster Helper
 
-Last updated: December 1, 2026
+Last updated: December 7, 2026
 
 This Privacy Policy explains what information Ultimate Guild Roster Helper
 ("the App", "we", "our" or "us") handles and how. The App is a free Windows
@@ -47,13 +47,20 @@ The App uses this information only to do its job: to request your guild's data
 from Blizzard and to write it into the addon's file. We do not track, analyze,
 profile, sell or share any of it.
 
+If you turn on **Fetch automatically when WoW closes**, the App, while it is
+open, watches the World of Warcraft folders you chose for the game saving its
+files, and checks your computer's list of running programs to see when World
+of Warcraft has closed. Both happen on your computer only; nothing about them
+is recorded or sent anywhere.
+
 ## 4. Third-party services
 
-The App connects to two services.
+The App connects to three services.
 
 **Blizzard Entertainment's Battle.net API** (`oauth.battle.net` and
 `api.blizzard.com`). When you press **Test**, add a
-guild or press **Fetch now**, the App sends your Client ID and Client Secret to
+guild or fetch (with **Fetch now**, or automatically when World of Warcraft
+closes, if you turned that on), the App sends your Client ID and Client Secret to
 Blizzard to sign in, and then requests the guild roster, the character profiles
 and each class's list of talent trees (public game data).
 The guild data described in section 2 is what Blizzard returns.
@@ -62,13 +69,20 @@ Blizzard's handling of these requests is governed by Blizzard's own Privacy
 Policy and API terms. We do not control how Blizzard processes data.
 
 **wago.tools** (`wago.tools`), a public site that publishes World of Warcraft's
-game data tables. When you press **Fetch now**, the App asks wago.tools for the
+game data tables. When it fetches, the App asks wago.tools for the
 newest WoW Forever game version and, once per version, downloads the table that
 gives each recipe's spell, because Blizzard's API does not provide it. The App
 sends wago.tools nothing about you, your client or your guild: only these two
 public requests, which, like any web request, reveal your IP address to the
 site. wago.tools' handling of requests is governed by its own policies; we do
 not control it.
+
+**The Microsoft Store**, through Windows. When the version installed from the
+Microsoft Store starts, it asks the Store whether an update is available, so it
+can tell you. This is Windows' own update check for the App; the App adds
+nothing about you to it. Microsoft's handling of it is governed by Microsoft's
+own privacy statement; we do not control it. A copy not installed from the
+Store does not ask.
 
 The App also contains a link to Blizzard's developer site, where you create
 your API client. That page opens in your own web browser.

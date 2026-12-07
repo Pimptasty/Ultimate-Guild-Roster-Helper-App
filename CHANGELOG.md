@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.7] - 2026-12-07
+
+Package version 0.1.7.0, built for the Microsoft Store on 2026-12-07. Also in
+this release: the Store description (`docs/STORE_DESCRIPTION.txt`) and the
+privacy policy (`docs/PRIVACY.md`) now name wago.tools, the Microsoft Store
+update check and automatic fetching, which they had left out since 0.1.3, 0.1.5
+and 0.1.6; and `tools/Store-Status.ps1` reports what the Store is serving.
+
+### Fetch
+
+- **Fetch automatically when WoW closes fetched over and over** after the game
+  closed, one fetch straight after another, and **Stop** only ended the
+  current one (Discord bug report, Vishiswaz, 2026-12-07, with the option on,
+  on 0.1.6). My design treated any game-saved file seen while the game was
+  closed as a reason to fetch. A logout saves one file per addon, and fsnotify
+  delivers those writes one at a time, so most of them arrived after the game
+  had exited and each started its own fetch. The queue clearing after a fetch
+  could not stop it, because the rest were not queued yet. Now a write counts
+  only if a WoW client is running at the moment it arrives, so one game
+  session is one fetch, and a write by anything else while the game is closed
+  (a backup or sync program) never fetches. Pinned by `TestOneLogoutIsOneFetch`
+  and `TestWriteWithGameClosedDoesNotFetch`. Not yet tried against a real game
+  session. If the game's last save lands only after its process has gone, that
+  session is not fetched automatically; I have not seen that happen.
+
 ## [0.1.6] - 2026-12-06
 
 Package version 0.1.6.0, built for the Microsoft Store on 2026-12-06.

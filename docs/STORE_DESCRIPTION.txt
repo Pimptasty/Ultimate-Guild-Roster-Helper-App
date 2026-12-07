@@ -1,15 +1,16 @@
-Ultimate Guild Roster Helper does one thing: it copies your guild's public character data from Blizzard's World of Warcraft Armory into a file in your World of Warcraft folder, so the Ultimate Guild Roster Helper addon can show it in game.
+Ultimate Guild Roster Helper does one job: it copies your guild's public character data from Blizzard's World of Warcraft Armory into a file in your World of Warcraft folder, so the Ultimate Guild Roster Helper addon can show it in game.
 
-That is all it does. It does not run inside the game, change the game, automate anything or talk to anyone but Blizzard.
+It does not run inside the game, change the game or play it for you. It never writes while World of Warcraft is running, and it sends nothing about you to anyone but Blizzard.
 
 IMPORTANT: the app needs your own Client ID and Client Secret to work. You create these for free with your Battle.net account at Blizzard's developer site (develop.battle.net). Without them, the app cannot download anything.
 
 WHAT IT DOES, STEP BY STEP
-1. You press Fetch now.
+1. You press Fetch now, or, if you turn on automatic fetching, you exit World of Warcraft.
 2. The app asks Blizzard's official Armory service (the Battle.net API) for your guild's member list.
 3. For each member, it downloads their public character profile: name, level, class, race, item level, last login, professions with skill levels and known recipes, and talent specialization with the points spent in each talent tree and the individual talents chosen.
-4. It writes that data into one file, Ultimate Guild Roster Helper.lua, in the World of Warcraft account folders you choose.
-5. Next time you log in, the Ultimate Guild Roster Helper addon reads the file. Your guild's professions and recipes are then available in game.
+4. It looks up the game's spell for each known recipe in World of Warcraft's public game data, downloaded from wago.tools once per game version, because Blizzard's API does not provide it.
+5. It writes that data into one file, Ultimate Guild Roster Helper.lua, in the World of Warcraft account folders you choose.
+6. Next time you log in, the Ultimate Guild Roster Helper addon reads the file. Your guild's professions and recipes are then available in game.
 
 WHAT YOU NEED
 • World of Warcraft Forever, with the Ultimate Guild Roster Helper addon installed.
@@ -17,14 +18,17 @@ WHAT YOU NEED
 
 FEATURES
 • Setup wizard: enter your Blizzard API client, add your guilds, and pick your folders. The app finds your World of Warcraft account folders for you and shows which ones have the addon installed.
+• Fetch automatically when World of Warcraft closes (optional, off until you turn it on): while the app is open, it fetches by itself as soon as you exit the game after playing, so your data is ready the next time you log in.
 • Remember Client ID: tick one box and your Client ID is kept on this PC, so it is filled in again even after a reinstall.
 • Guild check: when you add a guild, the app looks it up straight away and shows its member count, so a misspelled name is caught immediately.
+• Level range: fetch only the members between the levels you choose.
 • Live progress, with a Stop button. Progress stays visible when you switch to Settings and back.
-• Safe writing: the app will not fetch while World of Warcraft is running, because the game would overwrite the file when you log out. It keeps a backup of the previous file, and it never overwrites a file it cannot read.
+• Safe writing: the app will not fetch while World of Warcraft is running, and checks again just before it saves, because the game would overwrite the file when you log out. It keeps a backup of the previous file, and it never overwrites a file it cannot read.
 • A clear summary after every fetch: members fetched, members Blizzard has no data for, any that failed and why, and every file written.
 • Characters not refreshed in 30 days are removed from the file, as Blizzard's API terms require.
+• Update notice: when a new version is available in the Microsoft Store, the app tells you, with a button that opens the Store page.
 
 PRIVACY
-The app collects nothing and sends nothing to us. It talks only to Blizzard's API. Your Client Secret is kept in Windows Credential Manager, and everything else stays on your computer.
+The app collects nothing and sends nothing to us. Your Client ID and Secret go only to Blizzard. The app also downloads public game data from wago.tools and asks the Microsoft Store whether an update is available; neither is sent anything about you or your guild. Your Client Secret is kept in Windows Credential Manager, and everything else stays on your computer.
 
 Ultimate Guild Roster Helper is a fan-made tool. It is not made, endorsed or supported by Blizzard Entertainment. World of Warcraft and Battle.net are trademarks of Blizzard Entertainment, Inc.
