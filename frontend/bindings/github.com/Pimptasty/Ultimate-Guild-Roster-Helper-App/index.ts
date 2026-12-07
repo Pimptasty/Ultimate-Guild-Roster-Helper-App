@@ -8,6 +8,7 @@ export {
 
 export type {
     AppInfo,
+    AutoFetchResult,
     FetchSummary,
     GuildLookup,
     GuildSummary

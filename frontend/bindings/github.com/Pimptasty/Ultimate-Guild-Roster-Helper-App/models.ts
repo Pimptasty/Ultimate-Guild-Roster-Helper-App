@@ -26,6 +26,15 @@ export interface AppInfo {
 }
 
 /**
+ * AutoFetchResult is how an automatic fetch ended: its summary, or why it
+ * failed.
+ */
+export interface AutoFetchResult {
+    "summary": FetchSummary;
+    "error": string;
+}
+
+/**
  * FetchSummary is what Fetch now reports when it ends.
  */
 export interface FetchSummary {

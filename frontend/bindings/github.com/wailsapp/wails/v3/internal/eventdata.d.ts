@@ -7,11 +7,15 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as main$0 from "../../../../Pimptasty/Ultimate-Guild-Roster-Helper-App/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as fetch$0 from "../../../../Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/fetch/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "auto-fetch-done": main$0.AutoFetchResult;
             "fetch-progress": fetch$0.Progress;
         }
     }

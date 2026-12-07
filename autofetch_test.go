@@ -1,0 +1,173 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/wowpaths"
+	"github.com/fsnotify/fsnotify"
+)
+
+// autoService is fetchService with the option on, WoW already exited, and
+// each finished automatic fetch sent on the returned channel.
+func autoService(t *testing.T) (*AppService, []string, chan AutoFetchResult) {
+	t.Helper()
+	s, folders, _ := fetchService(t)
+	cfg, err := s.GetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.AutoFetch = true
+	if err := s.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan AutoFetchResult, 4)
+	s.emitter = func(name string, data any) {
+		if name == AutoFetchDoneEvent {
+			done <- data.(AutoFetchResult)
+		}
+	}
+	s.gameExit = func(context.Context) error { return nil }
+	return s, folders, done
+}
+
+func TestGameWrite(t *testing.T) {
+	for _, c := range []struct {
+		ev   fsnotify.Event
+		want bool
+	}{
+		{fsnotify.Event{Name: `C:\sv\Blizzard_Console.lua`, Op: fsnotify.Write}, true},
+		{fsnotify.Event{Name: `C:\sv\Other.lua.bak`, Op: fsnotify.Create}, true},
+		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Rename}, true},
+		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Chmod}, false},
+		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Remove}, false},
+		// The app's own file, backup and temporary file.
+		{fsnotify.Event{Name: filepath.Join(`C:\sv`, wowpaths.SavedVariablesFile), Op: fsnotify.Write}, false},
+		{fsnotify.Event{Name: filepath.Join(`C:\sv`, wowpaths.SavedVariablesFile+".bak"), Op: fsnotify.Create}, false},
+		{fsnotify.Event{Name: filepath.Join(`C:\sv`, strings.ToUpper(wowpaths.SavedVariablesFile)+".tmp"), Op: fsnotify.Create}, false},
+	} {
+		if got := gameWrite(c.ev); got != c.want {
+			t.Errorf("gameWrite(%v) = %v, want %v", c.ev, got, c.want)
+		}
+	}
+}
+
+func TestFetchAfterGameExitsWritesAndReports(t *testing.T) {
+	s, folders, done := autoService(t)
+	s.fetchAfterGameExits(context.Background())
+	res := <-done
+	if res.Error != "" || len(res.Summary.Writes) != 2 {
+		t.Fatalf("result %+v", res)
+	}
+	if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFetchAfterGameExitsReportsAFailedFetch(t *testing.T) {
+	s, _, done := autoService(t)
+	if err := s.SetClientSecret(""); err != nil {
+		t.Fatal(err)
+	}
+	// No secret: not set up, so nothing runs and nothing is reported.
+	s.fetchAfterGameExits(context.Background())
+	if len(done) != 0 {
+		t.Fatalf("reported %+v with the setup unfinished", <-done)
+	}
+	if err := s.SetClientSecret("secret"); err != nil {
+		t.Fatal(err)
+	}
+	// The game is back by the time the fetch looks: the refusal is reported.
+	s.gameCheck = func() (string, error) { return "WowClassic.exe", nil }
+	s.fetchAfterGameExits(context.Background())
+	if res := <-done; !strings.Contains(res.Error, "WowClassic.exe") {
+		t.Fatalf("result %+v, want the refusal naming the game", res)
+	}
+}
+
+func TestFetchAfterGameExitsSkips(t *testing.T) {
+	cases := map[string]func(s *AppService){
+		"option turned off": func(s *AppService) {
+			cfg, _ := s.GetConfig()
+			cfg.AutoFetch = false
+			_ = s.SaveConfig(cfg)
+		},
+		"could not wait for the game": func(s *AppService) {
+			s.gameExit = func(context.Context) error { return errors.New("no access") }
+		},
+		"a fetch is already running": func(s *AppService) {
+			s.fetching.cancel = func() {}
+		},
+	}
+	for name, set := range cases {
+		t.Run(name, func(t *testing.T) {
+			s, folders, done := autoService(t)
+			set(s)
+			s.fetchAfterGameExits(context.Background())
+			if len(done) != 0 {
+				t.Fatalf("fetched: %+v", <-done)
+			}
+			if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); !os.IsNotExist(err) {
+				t.Fatal("a file was written")
+			}
+		})
+	}
+}
+
+// Saving the settings wakes the watch, and many saves leave one wake waiting.
+func TestSaveConfigWakesTheWatch(t *testing.T) {
+	s, _, _ := autoService(t)
+	cfg, _ := s.GetConfig()
+	for range 3 {
+		if err := s.SaveConfig(cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(s.configChanged.get()); n != 1 {
+		t.Fatalf("%d wakes waiting, want 1", n)
+	}
+}
+
+// The whole watch: the game saves a file and exits, and the fetch runs with
+// nothing pressed.
+func TestWatchGameFetchesWhenTheGameSaves(t *testing.T) {
+	s, folders, done := autoService(t)
+	<-s.configChanged.get() // the setup's own save
+	watching := make(chan struct{}, 1)
+	s.watching = func() { watching <- struct{}{} }
+	ctx, cancel := context.WithCancel(context.Background())
+	stopped := make(chan struct{})
+	go func() { s.watchGame(ctx); close(stopped) }()
+	<-watching
+	if err := os.WriteFile(filepath.Join(folders[1], "Blizzard_Console.lua"), []byte("x = 1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if res := <-done; res.Error != "" || len(res.Summary.Writes) != 2 {
+		t.Fatalf("result %+v", res)
+	}
+	cancel()
+	<-stopped
+}
+
+func TestFetchNowRefusesGameStartedDuringFetch(t *testing.T) {
+	s, folders, _ := fetchService(t)
+	looks := 0
+	s.gameCheck = func() (string, error) {
+		looks++
+		if looks == 1 {
+			return "", nil
+		}
+		return "Wow.exe", nil
+	}
+	_, err := s.FetchNow()
+	if err == nil || !strings.Contains(err.Error(), "started during the fetch") {
+		t.Fatalf("got %v, want the second look to refuse", err)
+	}
+	if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); !os.IsNotExist(err) {
+		t.Fatal("a file was written after the game started")
+	}
+}

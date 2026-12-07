@@ -20,6 +20,13 @@ export interface Config {
     "level_limit": boolean;
     "min_level": number;
     "max_level": number;
+
+    /**
+     * AutoFetch fetches by itself a minute after WoW closes, while the app is
+     * open (Discord feature request, 2026-12-06). Off by default: it calls
+     * Blizzard and writes the file with nobody pressing anything.
+     */
+    "auto_fetch": boolean;
 }
 
 /**

@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.1.6] - 2026-12-06
+
+Package version 0.1.6.0, built for the Microsoft Store on 2026-12-06.
+
+### Fetch
+
+- **Fetch automatically when WoW closes**, a new option in Settings (off by
+  default). While the app is open it watches the chosen SavedVariables folders;
+  when the game saves its files on logout, the app waits for every WoW client
+  to exit, then fetches and writes with nothing pressed. The Dashboard shows the
+  progress and the result as for **Fetch now**, marked as automatic. Requested
+  on Discord (Vishiswaz, 2026-12-06), forwarded by the Helper addon too. Nothing
+  polls: the folder watch is `fsnotify` (now a direct dependency, v1.9.0) and
+  the exit is Windows signalling the game's process handle
+  (`WaitForSingleObject`). The request asked to wait a minute after the game
+  closes and check again; there is no such wait, because the operator's rule is
+  no timers, and the check below covers a game started in that time. Other
+  systems than Windows never fetch automatically. Not yet tried against a real
+  game session.
+- Every fetch now looks for a running WoW client again just before it writes,
+  and writes nothing if one has started since the fetch began (asked for by the
+  Helper addon). Before, a game launched during a long fetch could load the file
+  mid-write or overwrite it on logout.
+
+### Package
+
+- The app's taskbar button, when pinned, showed a blank tile after a reboot
+  until the app was started (Discord bug report, Vishiswaz, 2026-12-06, with a
+  screenshot). The package was built by `wails3 tool msix`, which ships one
+  44x44 `Square44x44Logo.png` and no resource index, so the shell had nothing at
+  the sizes it asks for until the running window lent it the program's icon.
+  The package is now built by `tools/msixpack`: every logo at scales 100 to
+  400, `Square44x44Logo` at 14 target sizes from 16 to 256 in plated, unplated
+  and light-unplated forms, all indexed into one `resources.pri` by MakePri
+  (the per-scale split MakePri does by default is turned off, as its
+  `resources.scale-N.pri` files are read only from bundles), then packed by
+  MakeAppx. The icon is drawn at each size from the shared `internal/appicon`
+  (moved out of `tools/storeart`), so the small sizes are not shrunk from the
+  1024 px image. Packing was run and MakePri indexed all 69 variants; the
+  pinned icon after a reboot has not yet been seen fixed, which needs the
+  package installed.
+
 ## [0.1.5] - 2026-12-02
 
 Package version 0.1.5.0, released on the Microsoft Store on 2026-12-02. It

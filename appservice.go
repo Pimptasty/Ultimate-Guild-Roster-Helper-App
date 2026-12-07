@@ -28,11 +28,16 @@ type AppService struct {
 	// from (internal/wago). nil writes no spells; tests swap in a fake.
 	recipeSpells func(ctx context.Context) (map[int]int, string, error)
 	fetching     fetchState
+	// configChanged wakes the watch for WoW closing when settings are saved.
+	configChanged configSignal
 
-	// Test seams, nil in the app: an event sink, a WoW-running check and a clock.
+	// Test seams, nil in the app: an event sink, a WoW-running check, a clock,
+	// a wait for WoW to exit, and a call once the folders are being watched.
 	emitter   func(name string, data any)
 	gameCheck func() (string, error)
 	clock     func() time.Time
+	gameExit  func(ctx context.Context) error
+	watching  func()
 	// Test seams for the update check, nil in the app: whether this is the
 	// Store package, and the Store's count of updates.
 	packaged     func() bool
@@ -137,7 +142,11 @@ func (s *AppService) SaveConfig(c config.Config) error {
 	if err := c.CheckLevels(); err != nil {
 		return err
 	}
-	return config.Save(s.configPath, c)
+	if err := config.Save(s.configPath, c); err != nil {
+		return err
+	}
+	s.configChanged.notify()
+	return nil
 }
 
 // SetClientSecret stores the Blizzard client secret in the credential store.

@@ -69,6 +69,13 @@
   <h2>Options</h2>
   <label class="row"><input type="checkbox" bind:checked={config.backup} /> Back up the existing file before writing</label>
   <label class="row"><input type="checkbox" bind:checked={config.debug} /> Turn on the addon's login report (prints what loaded, for troubleshooting)</label>
+  <label class="row"><input type="checkbox" bind:checked={config.auto_fetch} /> Fetch automatically when WoW closes</label>
+  {#if config.auto_fetch}
+    <p class="muted indent">
+      While this app is open, it fetches as soon as you exit the game after playing. It never
+      writes while the game is running.
+    </p>
+  {/if}
   <label class="row"><input type="checkbox" bind:checked={config.level_limit} /> Only fetch members in a level range</label>
   {#if config.level_limit}
     <div class="row indent">

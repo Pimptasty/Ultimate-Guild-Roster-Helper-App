@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
   import { AppService, errText, type Config } from "./lib/api";
-  import type { FetchSummary } from "../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/models.js";
+  import type { AutoFetchResult, FetchSummary } from "../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/models.js";
   import type { Progress } from "../bindings/github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App/internal/fetch/models.js";
 
   let { config }: { config: Config } = $props();
@@ -11,14 +11,35 @@
   let progress = $state<Progress | null>(null);
   let summary = $state<FetchSummary | null>(null);
   let error = $state("");
+  // The shown fetch was started by WoW closing, not by the button.
+  let auto = $state(false);
 
-  onMount(() => Events.On("fetch-progress", (ev: { data: Progress }) => (progress = ev.data)));
+  onMount(() => {
+    const offs = [
+      Events.On("fetch-progress", (ev: { data: Progress }) => (progress = ev.data)),
+      Events.On("auto-fetch-start", () => {
+        start();
+        auto = true;
+      }),
+      Events.On("auto-fetch-done", (ev: { data: AutoFetchResult }) => {
+        if (ev.data.error) error = ev.data.error;
+        else summary = ev.data.summary;
+        running = false;
+      }),
+    ];
+    return () => offs.forEach((off) => off());
+  });
 
-  async function fetchNow() {
+  function start() {
     running = true;
+    auto = false;
     error = "";
     summary = null;
     progress = null;
+  }
+
+  async function fetchNow() {
+    start();
     try {
       summary = await AppService.FetchNow();
     } catch (e) {
@@ -39,6 +60,7 @@
       {running ? "Fetching..." : "Fetch now"}
     </button>
   </div>
+  {#if auto}<p class="muted">Fetched automatically because WoW was closed.</p>{/if}
   <p class="muted">
     Exit WoW completely before fetching: the game reads the file only when it starts,
     and rewrites it when you log out. Profiles update on Blizzard's side when a

@@ -139,23 +139,12 @@ tasks:
     deps:
       - task: build
     cmds:
-      - |-
-        wails3 tool msix \
-          --config "{{.ROOT_DIR}}/build/config.yml" \
-          --name "{{.APP_NAME}}.exe" \
-          --executable "{{.ROOT_DIR}}/{{.BIN_DIR}}/{{.APP_NAME}}.exe" \
-          --arch "{{.ARCH}}" \
-          --out "{{.MSIX_OUT}}" \
-          --manifest "{{.MANIFEST}}" \
-          --icon "{{.ROOT_DIR}}/build/appicon.png" \
-          {{if .CERT_PATH}}--cert "{{.CERT_PATH}}"{{end}} \
-          {{if .PUBLISHER}}--publisher "{{.PUBLISHER}}"{{end}} \
-          {{if eq .USE_MSIX_TOOL "true"}}--use-msix-tool{{else}}--use-makeappx{{end}}
+      # Our own packer, not `wails3 tool msix`: it adds the taskbar icon sizes
+      # and resources.pri that Wails leaves out (tools/msixpack). The package
+      # is unsigned; the Store signs it, install-test.ps1 signs its test copy.
+      - go run ./tools/msixpack -manifest "{{.MANIFEST}}" -exe "{{.ROOT_DIR}}/{{.BIN_DIR}}/{{.APP_NAME}}.exe" -name "{{.APP_NAME}}.exe" -out "{{.MSIX_OUT}}"
     vars:
       ARCH: '{{.ARCH | default ARCH}}'
-      CERT_PATH: '{{.CERT_PATH | default ""}}'
-      PUBLISHER: '{{.PUBLISHER | default ""}}'
-      USE_MSIX_TOOL: '{{.USE_MSIX_TOOL | default "false"}}'
       # install-test.ps1 passes a copy with a higher test revision; the Store build uses this file.
       MANIFEST: '{{.MANIFEST | default (print .ROOT_DIR "/build/windows/msix/app_manifest.xml")}}'
       # The Store upload; install-test.ps1 writes its test build to a separate -test.msix.

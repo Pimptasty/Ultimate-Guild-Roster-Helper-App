@@ -31,6 +31,10 @@ type Config struct {
 	LevelLimit bool `json:"level_limit"`
 	MinLevel   int  `json:"min_level"`
 	MaxLevel   int  `json:"max_level"`
+	// AutoFetch fetches by itself a minute after WoW closes, while the app is
+	// open (Discord feature request, 2026-12-06). Off by default: it calls
+	// Blizzard and writes the file with nobody pressing anything.
+	AutoFetch bool `json:"auto_fetch"`
 }
 
 // CheckLevels reports a level range that cannot be used. With the limit off

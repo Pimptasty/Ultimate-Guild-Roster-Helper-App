@@ -142,6 +142,15 @@ func (s *AppService) FetchNow() (FetchSummary, error) {
 		}
 	}
 
+	// A game started while the fetch ran would load the file, or overwrite it
+	// on logout; look again before writing (the Helper addon's ask, inbox
+	// thread 04f1a7b4).
+	if game, err := s.runningGame(); err != nil {
+		return sum, fmt.Errorf("checking whether WoW is running: %w", err)
+	} else if game != "" {
+		return sum, fmt.Errorf("WoW was started during the fetch (%s), so nothing was written. Exit the game completely, then fetch again", game)
+	}
+
 	// The file has one region; it is the first guild's (a mixed-region setup
 	// is still written, with every character in it).
 	opt := savedvars.WriteOptions{Region: cfg.Guilds[0].Region, Debug: cfg.Debug, Backup: cfg.Backup}

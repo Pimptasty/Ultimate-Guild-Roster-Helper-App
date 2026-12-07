@@ -61,7 +61,14 @@ Guild Roster's roster. The design is in
   the rest are listed as not fetched, and their saved data is kept.
   Switching to Settings during a
   fetch keeps the progress and the summary; they are there when you switch
-  back.
+  back. Every fetch looks for a running WoW client again just before writing,
+  and writes nothing if one has started since the fetch began.
+- **Fetch automatically when WoW closes** (Settings, off by default, Windows
+  only): while the app is open it watches the chosen SavedVariables folders;
+  when the game saves its files on logout, the app waits for every WoW client
+  to exit and then fetches, and the Dashboard shows it as an automatic fetch.
+  Nothing polls: the folder watch is fsnotify and the exit is Windows
+  signalling the game's process handle.
 
 Settings are saved to `UGRHelperApp\config.json` in your user config folder
 (`%AppData%` on Windows, `~/.config` on Linux). The installed MSIX app gets its
@@ -84,6 +91,11 @@ wails3 build    # production build into bin/
 `wails3 task package GOOS=windows FORMAT=msix` builds an unsigned
 `bin/ugrhelperapp-amd64.msix` from `build/windows/msix/app_manifest.xml`
 (the identity the Store needs lives there). That file is the Store upload.
+The package is packed by `tools/msixpack`, not `wails3 tool msix`: it draws
+every logo at scales 100 to 400 and the taskbar's `Square44x44Logo` target
+sizes (plated and unplated), indexes them into one `resources.pri` with
+MakePri and packs with MakeAppx, so both need the Windows SDK. Without those
+sizes a pinned taskbar button showed a blank tile after a reboot.
 To install on this PC for testing, run `build/windows/msix/install-test.ps1`
 (or `wails3 task windows:install:msix:test`). It builds its own
 `bin/ugrhelperapp-amd64-test.msix`, signs it with a self-signed test
@@ -132,7 +144,9 @@ The Go tests need `frontend/dist` to exist, because the app embeds it; run
 | `appservice.go` | Everything the UI calls |
 | `secrets.go` | The client secret in the OS credential store |
 | `internal/config` | The settings file |
-| `internal/wowpaths` | Finding SavedVariables folders |
+| `internal/wowpaths` | Finding SavedVariables folders; finding running WoW clients and waiting for them to exit |
+| `internal/appicon` | Draws the app icon at any size (used by `tools/storeart` and `tools/msixpack`) |
+| `autofetch.go` | Fetch automatically when WoW closes |
 | `internal/blizzard` | The Battle.net API for WoW Forever: token, guild roster, character profile, professions |
 | `internal/fetch` | One guild's fetch, mapped to the addon's data format |
 | `internal/savedvars` | The addon's file: writing it, reading it back, merging |
@@ -141,4 +155,5 @@ The Go tests need `frontend/dist` to exist, because the app embeds it; run
 | `frontend/` | The Svelte + TypeScript UI |
 | `build/` | Wails build and packaging config (MSIX for the Store) |
 | `tools/storeart` | Draws the app icon (`build/appicon.png`) and the Store logos (`docs/store/`): `go run ./tools/storeart` |
+| `tools/msixpack` | Builds the MSIX: logo assets, `resources.pri`, MakeAppx (run by the MSIX package task) |
 | `docs/DESIGN.md` | The design |

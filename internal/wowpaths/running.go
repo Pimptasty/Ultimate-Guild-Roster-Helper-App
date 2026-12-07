@@ -22,6 +22,25 @@ func RunningGame() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return firstGame(processNames(procs)), nil
+}
+
+// RunningGamePIDs returns the process ids of every running WoW client.
+func RunningGamePIDs() ([]int32, error) {
+	procs, err := process.Processes()
+	if err != nil {
+		return nil, err
+	}
+	var pids []int32
+	for _, p := range procs {
+		if n, err := p.Name(); err == nil && gameExecutables[strings.ToLower(n)] {
+			pids = append(pids, p.Pid)
+		}
+	}
+	return pids, nil
+}
+
+func processNames(procs []*process.Process) []string {
 	names := make([]string, 0, len(procs))
 	for _, p := range procs {
 		// A process that exits mid-scan, or that we may not inspect, has no
@@ -30,7 +49,7 @@ func RunningGame() (string, error) {
 			names = append(names, n)
 		}
 	}
-	return firstGame(names), nil
+	return names
 }
 
 func firstGame(names []string) string {
