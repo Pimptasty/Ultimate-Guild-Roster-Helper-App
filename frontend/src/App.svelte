@@ -10,9 +10,15 @@
   let tab = $state<"dashboard" | "settings">("dashboard");
   let loadError = $state("");
   let updateAvailable = $state(false);
+  let updateDismissed = $state(false);
   let updateError = $state("");
 
+  function onFocus() {
+    if (!updateAvailable && !updateDismissed) checkForUpdate();
+  }
+
   onMount(async () => {
+    window.addEventListener("focus", onFocus);
     checkForUpdate();
     try {
       config = normalize(await AppService.GetConfig());
@@ -23,8 +29,6 @@
     }
   });
 
-  // Asks the Microsoft Store once at start-up. A failed check shows nothing:
-  // the app works the same without it, and Settings still has the button.
   async function checkForUpdate() {
     try {
       updateAvailable = await AppService.CheckForUpdate();
@@ -48,7 +52,7 @@
     <div class="panel row update" role="alert">
       <strong>A new version of the app is available.</strong>
       <button class="primary" onclick={update}>Update</button>
-      <button onclick={() => (updateAvailable = false)}>Later</button>
+      <button onclick={() => { updateAvailable = false; updateDismissed = true; }}>Later</button>
       {#if updateError}<span class="error">{updateError}</span>{/if}
     </div>
   {/if}

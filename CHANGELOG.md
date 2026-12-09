@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.8] - 2026-12-09
+
+Package version 0.1.8.0, built for the Microsoft Store on 2026-12-09.
+
+### Updates
+
+- The update notice now also checks the Microsoft Store whenever the app's
+  window regains focus, not only at start-up, so an app left open for days
+  still learns of a new version (Discord, Vishiswaz, 2026-12-09). The trigger
+  is the window's focus event, not a timer. Pressing **Later** stops it
+  checking again until the app is next started, so the notice does not come
+  back each time the window is clicked.
+
 ## [0.1.7] - 2026-12-07
 
 Package version 0.1.7.0, built for the Microsoft Store on 2026-12-07. Also in
