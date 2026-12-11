@@ -17,7 +17,7 @@
         PackageDisplayName="Ultimate Guild Roster Helper"
         PublisherName="CN=5BDA9F96-9FFB-44A6-BDDB-0293F7EDF859"
         PublisherDisplayName="Pmptasty"
-        Version="0.1.8.0"
+        Version="0.1.9.0"
         PackageDescription="Brings guild profession data into the Ultimate Guild Roster Helper addon">
         <Capabilities>
             <Capability Name="runFullTrust" />

@@ -11,10 +11,11 @@
   let loadError = $state("");
   let updateAvailable = $state(false);
   let updateDismissed = $state(false);
+  let updateChecking = false;
   let updateError = $state("");
 
   function onFocus() {
-    if (!updateAvailable && !updateDismissed) checkForUpdate();
+    if (!updateAvailable && !updateDismissed && !updateChecking) checkForUpdate();
   }
 
   onMount(async () => {
@@ -30,10 +31,13 @@
   });
 
   async function checkForUpdate() {
+    updateChecking = true;
     try {
       updateAvailable = await AppService.CheckForUpdate();
     } catch {
       updateAvailable = false;
+    } finally {
+      updateChecking = false;
     }
   }
 

@@ -3,13 +3,27 @@
 package wowpaths
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 )
 
-// WaitExit returns when a real process ends, and at once for one already gone.
-func TestWaitExit(t *testing.T) {
-	cmd := exec.Command("cmd", "/c", "exit")
+func fakeGame(t *testing.T) string {
+	t.Helper()
+	src, err := os.ReadFile(filepath.Join(os.Getenv("SystemRoot"), "System32", "cmd.exe"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "Wow.exe")
+	if err := os.WriteFile(path, src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestWaitExitWaitsForTheGame(t *testing.T) {
+	cmd := exec.Command(fakeGame(t), "/c", "ping", "-n", "2", "127.0.0.1")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -17,7 +31,12 @@ func TestWaitExit(t *testing.T) {
 	if err := WaitExit(pid); err != nil {
 		t.Fatal(err)
 	}
-	if err := cmd.Wait(); err != nil {
+	if cmd.ProcessState != nil {
+		t.Fatal("process state read before Wait")
+	}
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	if err := <-exited; err != nil {
 		t.Fatal(err)
 	}
 	if err := WaitExit(pid); err != nil {
@@ -25,8 +44,17 @@ func TestWaitExit(t *testing.T) {
 	}
 }
 
-// RunningGamePIDs reads the real process list; this machine may or may not be
-// running the game, so only the call is checked.
+func TestWaitExitIgnoresAProcessThatIsNotTheGame(t *testing.T) {
+	cmd := exec.Command("ping", "-n", "30", "127.0.0.1")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
+	if err := WaitExit(int32(cmd.Process.Pid)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRunningGamePIDsReadsProcessList(t *testing.T) {
 	if _, err := RunningGamePIDs(); err != nil {
 		t.Fatal(err)

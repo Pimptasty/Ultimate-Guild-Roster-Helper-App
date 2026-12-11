@@ -1,5 +1,54 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.1.9] - 2026-12-10
+
+Package version 0.1.9.0, built for the Microsoft Store on 2026-12-10.
+
+### Security
+
+- Built with Go 1.27.5 (`toolchain go1.27.5` in `go.mod`; the `go` line stays
+  1.26.0). govulncheck found 15 advisories in the Go 1.26.7 standard library,
+  12 of them in code the app calls (`net/http`, `crypto/tls`, `crypto/x509`,
+  `net/textproto`), among them GO-2026-6859 and GO-2026-6809. 1.26.11 closed
+  those, then the new build gate found four more fixed in 1.26.12
+  (GO-2026-7037, -7049, -7051, -7052) and GO-2026-7038 in `encoding/json/v2`,
+  fixed only in 1.27.5. No third-party dependency was affected.
+- Every Windows build is now gated on vulnerability scans
+  (`build/windows/Taskfile.yml`, operator 2026-12-10: "you scan for code vulns
+  beofre the build and package vulns afterwards"). Before compiling,
+  `vuln:code` runs govulncheck over the source, failing on any vulnerable
+  function the code calls. After compiling, `vuln:packages` runs govulncheck
+  in binary mode over the built exe and `npm audit` over the frontend, failing
+  on any vulnerable package shipped. govulncheck is pinned at v1.11.0 and run
+  with `go run`, so it is compiled by the project's own toolchain: a copy
+  installed with an older Go cannot load a newer standard library and fails.
+  The Store package, the NSIS installer and the test install all go through
+  this build. Dependabot was considered and not used (operator: "i don't need
+  dependabot, it's just me and you").
+
+### Fixes from the 0.1.8 self-audit
+
+- The update re-check on window focus no longer starts a second Store query
+  while one is still running, so quick alt-tabbing asks once.
+- The wait for WoW to exit checks that the process it opened is a WoW client
+  before waiting on it. Before, a client that exited between being listed and
+  being opened could leave its process id reused by another program, and
+  auto-fetch would wait on that program instead.
+- When automatic fetch cannot wait for WoW to close (Windows refuses access to
+  the game's process, for example when the game runs as administrator), the
+  Dashboard now says so and points to **Fetch now**. Before, it gave up
+  silently every session (Peer Review, 2026-12-09). Whether Windows refuses in
+  that case is not verified. `TestFetchAfterGameExitsReportsAFailedWait`.
+- `TestReloadWaitsForTheGameToExit`: a save while the game keeps running (a
+  `/reload`, or logging out to character select) waits for the game to exit
+  and never fetches mid-session.
+- Prose comments removed from the code written in 0.1.6 to 0.1.8, under the
+  standing no-comments rule; the reasoning they held is in this changelog.
+- `TestVersionStampsAgree` fails when the version in any of the nine files that
+  carry it differs from `build/config.yml`; they are still bumped by hand.
+
 ## [0.1.8] - 2026-12-09
 
 Package version 0.1.8.0, built for the Microsoft Store on 2026-12-09.

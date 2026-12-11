@@ -13,8 +13,6 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// autoService is fetchService with the option on, WoW already exited, and
-// each finished automatic fetch sent on the returned channel.
 func autoService(t *testing.T) (*AppService, []string, chan AutoFetchResult) {
 	t.Helper()
 	s, folders, _ := fetchService(t)
@@ -46,7 +44,6 @@ func TestGameWrite(t *testing.T) {
 		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Rename}, true},
 		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Chmod}, false},
 		{fsnotify.Event{Name: `C:\sv\Other.lua`, Op: fsnotify.Remove}, false},
-		// The app's own file, backup and temporary file.
 		{fsnotify.Event{Name: filepath.Join(`C:\sv`, wowpaths.SavedVariablesFile), Op: fsnotify.Write}, false},
 		{fsnotify.Event{Name: filepath.Join(`C:\sv`, wowpaths.SavedVariablesFile+".bak"), Op: fsnotify.Create}, false},
 		{fsnotify.Event{Name: filepath.Join(`C:\sv`, strings.ToUpper(wowpaths.SavedVariablesFile)+".tmp"), Op: fsnotify.Create}, false},
@@ -74,7 +71,6 @@ func TestFetchAfterGameExitsReportsAFailedFetch(t *testing.T) {
 	if err := s.SetClientSecret(""); err != nil {
 		t.Fatal(err)
 	}
-	// No secret: not set up, so nothing runs and nothing is reported.
 	s.fetchAfterGameExits(context.Background())
 	if len(done) != 0 {
 		t.Fatalf("reported %+v with the setup unfinished", <-done)
@@ -82,7 +78,6 @@ func TestFetchAfterGameExitsReportsAFailedFetch(t *testing.T) {
 	if err := s.SetClientSecret("secret"); err != nil {
 		t.Fatal(err)
 	}
-	// The game is back by the time the fetch looks: the refusal is reported.
 	s.gameCheck = func() (string, error) { return "WowClassic.exe", nil }
 	s.fetchAfterGameExits(context.Background())
 	if res := <-done; !strings.Contains(res.Error, "WowClassic.exe") {
@@ -96,9 +91,6 @@ func TestFetchAfterGameExitsSkips(t *testing.T) {
 			cfg, _ := s.GetConfig()
 			cfg.AutoFetch = false
 			_ = s.SaveConfig(cfg)
-		},
-		"could not wait for the game": func(s *AppService) {
-			s.gameExit = func(context.Context) error { return errors.New("no access") }
 		},
 		"a fetch is already running": func(s *AppService) {
 			s.fetching.cancel = func() {}
@@ -119,7 +111,55 @@ func TestFetchAfterGameExitsSkips(t *testing.T) {
 	}
 }
 
-// Saving the settings wakes the watch, and many saves leave one wake waiting.
+func TestFetchAfterGameExitsReportsAFailedWait(t *testing.T) {
+	s, folders, done := autoService(t)
+	s.gameExit = func(context.Context) error { return errors.New("Access is denied.") }
+	s.fetchAfterGameExits(context.Background())
+	if res := <-done; !strings.Contains(res.Error, "Access is denied.") || !strings.Contains(res.Error, "Fetch now") {
+		t.Fatalf("result %+v, want the wait failure and the way round it", res)
+	}
+	if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); !os.IsNotExist(err) {
+		t.Fatal("a file was written")
+	}
+}
+
+func TestReloadWaitsForTheGameToExit(t *testing.T) {
+	s, folders, done := autoService(t)
+	var running atomic.Bool
+	running.Store(true)
+	s.gameCheck = func() (string, error) {
+		if running.Load() {
+			return "Wow.exe", nil
+		}
+		return "", nil
+	}
+	waiting := make(chan struct{})
+	exit := make(chan struct{})
+	s.gameExit = func(context.Context) error {
+		close(waiting)
+		<-exit
+		running.Store(false)
+		return nil
+	}
+	finished := make(chan struct{})
+	go func() {
+		s.onFolderEvent(context.Background(), fsnotify.Event{Name: filepath.Join(folders[0], "Details.lua"), Op: fsnotify.Write})
+		close(finished)
+	}()
+	<-waiting
+	if len(done) != 0 {
+		t.Fatalf("fetched while the game was still running: %+v", <-done)
+	}
+	if _, err := os.Stat(filepath.Join(folders[0], wowpaths.SavedVariablesFile)); !os.IsNotExist(err) {
+		t.Fatal("a file was written while the game was still running")
+	}
+	close(exit)
+	<-finished
+	if res := <-done; res.Error != "" || len(res.Summary.Writes) != 2 {
+		t.Fatalf("result %+v", res)
+	}
+}
+
 func TestSaveConfigWakesTheWatch(t *testing.T) {
 	s, _, _ := autoService(t)
 	cfg, _ := s.GetConfig()
@@ -133,8 +173,6 @@ func TestSaveConfigWakesTheWatch(t *testing.T) {
 	}
 }
 
-// The whole watch: the game saves a file and exits, and the fetch runs with
-// nothing pressed.
 func TestWatchGameFetchesWhenTheGameSaves(t *testing.T) {
 	s, folders, done := autoService(t)
 	running := playing(s)
@@ -158,8 +196,6 @@ func TestWatchGameFetchesWhenTheGameSaves(t *testing.T) {
 	<-stopped
 }
 
-// playing makes the game run until the watch waits for it to exit, and
-// returns whether it is running.
 func playing(s *AppService) *atomic.Bool {
 	var running atomic.Bool
 	running.Store(true)
@@ -176,10 +212,6 @@ func playing(s *AppService) *atomic.Bool {
 	return &running
 }
 
-// A logout saves one file per addon, and most of those writes reach the app
-// after the game has closed. Only the ones seen while the game runs count, so
-// one logout is one fetch (Discord bug report, 2026-12-07: fetch after fetch,
-// even after Stop).
 func TestOneLogoutIsOneFetch(t *testing.T) {
 	s, folders, done := autoService(t)
 	playing(s)
@@ -198,8 +230,6 @@ func TestOneLogoutIsOneFetch(t *testing.T) {
 	}
 }
 
-// Something else writing in the folder while the game is closed, such as a
-// backup or sync program, is not a logout.
 func TestWriteWithGameClosedDoesNotFetch(t *testing.T) {
 	s, folders, done := autoService(t)
 	exited := false

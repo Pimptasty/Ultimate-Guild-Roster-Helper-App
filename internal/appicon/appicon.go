@@ -1,7 +1,3 @@
-// Package appicon draws the app's icon at any size: a rounded plate holding an
-// orange guild shield, with a three-row roster list cut into it. Drawing it at
-// each size, rather than shrinking one large image, keeps the small taskbar
-// sizes sharp.
 package appicon
 
 import (
@@ -11,8 +7,6 @@ import (
 	"golang.org/x/image/vector"
 )
 
-// The app's own colours (frontend/public/style.css); orange is the addon's
-// title colour.
 var (
 	Background = color.NRGBA{0x12, 0x12, 0x18, 0xff}
 	Plate      = color.NRGBA{0x1c, 0x1c, 0x25, 0xff}
@@ -21,14 +15,12 @@ var (
 	Muted      = color.NRGBA{0x9a, 0x9a, 0xb0, 0xff}
 )
 
-// Icon is the square icon, s pixels across, on a transparent background.
 func Icon(s int) *image.RGBA {
 	dst := image.NewRGBA(image.Rect(0, 0, s, s))
 	Draw(dst, 0, 0, float32(s))
 	return dst
 }
 
-// Draw draws the icon in an s by s square at (x, y) on dst.
 func Draw(dst *image.RGBA, x, y, s float32) {
 	at := func(u, v float32) (float32, float32) { return x + u*s, y + v*s }
 
@@ -47,7 +39,7 @@ func Draw(dst *image.RGBA, x, y, s float32) {
 		z.ClosePath()
 	}, Orange)
 
-	t := 0.065 * s // row thickness
+	t := 0.065 * s
 	for i, end := range []float32{0.68, 0.68, 0.60} {
 		cy := y + (0.31+float32(i)*0.15)*s
 		bx, _ := at(0.32, 0)
@@ -58,7 +50,6 @@ func Draw(dst *image.RGBA, x, y, s float32) {
 	}
 }
 
-// fill rasterizes the path that shape draws and paints it in c.
 func fill(dst *image.RGBA, shape func(z *vector.Rasterizer), c color.Color) {
 	b := dst.Bounds()
 	z := vector.NewRasterizer(b.Dx(), b.Dy())
@@ -66,7 +57,6 @@ func fill(dst *image.RGBA, shape func(z *vector.Rasterizer), c color.Color) {
 	z.Draw(dst, b, image.NewUniform(c), image.Point{})
 }
 
-// roundRect adds a rectangle with corners of radius r, as cubic arcs.
 func roundRect(z *vector.Rasterizer, x0, y0, x1, y1, r float32) {
 	k := 0.5523 * r
 	z.MoveTo(x0+r, y0)

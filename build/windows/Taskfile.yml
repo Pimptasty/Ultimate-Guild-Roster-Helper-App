@@ -14,6 +14,8 @@ vars:
   # Docker image for cross-compilation with CGO (used when CGO_ENABLED=1 on non-Windows)
   CROSS_IMAGE: wails-cross
 
+  GOVULNCHECK_VERSION: v1.11.0
+
 tasks:
   build:
     summary: Builds the application for Windows
@@ -48,6 +50,7 @@ tasks:
       - sh: '{{if eq .OBFUSCATED "true"}}command -v garble >/dev/null 2>&1{{else}}true{{end}}'
         msg: "garble is required for obfuscated builds. Install it with: go install mvdan.cc/garble@v0.16.0 (requires Go 1.24+). See https://github.com/burrowers/garble/releases for version/toolchain compatibility."
     cmds:
+      - task: vuln:code
       - task: generate:syso
         vars:
           ARCH: '{{.ARCH}}'
@@ -56,12 +59,26 @@ tasks:
         platforms: [windows]
       - cmd: rm -f *.syso
         platforms: [linux, darwin]
+      - task: vuln:packages
     vars:
       BUILD_FLAGS: '{{if eq .DEV "true"}}{{if or .EXTRA_TAGS (eq .OBFUSCATED "true")}}-tags {{if eq .OBFUSCATED "true"}}wails_obfuscated{{if .EXTRA_TAGS}},{{end}}{{end}}{{.EXTRA_TAGS}} {{end}}-buildvcs=false -gcflags=all="-l"{{else}}-tags production{{if eq .OBFUSCATED "true"}},wails_obfuscated{{end}}{{if .EXTRA_TAGS}},{{.EXTRA_TAGS}}{{end}} -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui"{{end}}'
     env:
       GOOS: windows
       CGO_ENABLED: '{{.CGO_ENABLED | default "0"}}'
       GOARCH: '{{.ARCH | default ARCH}}'
+
+  vuln:code:
+    summary: Fails the build when the app's code calls a known-vulnerable function (govulncheck, source mode)
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} ./...
+    env:
+      GOOS: windows
+
+  vuln:packages:
+    summary: Fails the build when the built program or the frontend ships a package with a known vulnerability (govulncheck binary mode, npm audit)
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} -mode=binary "{{.BIN_DIR}}/{{.APP_NAME}}.exe"
+      - npm --prefix frontend audit
 
   build:docker:
     summary: Cross-compiles for Windows using Docker with Zig (for CGO builds on non-Windows)
@@ -139,9 +156,6 @@ tasks:
     deps:
       - task: build
     cmds:
-      # Our own packer, not `wails3 tool msix`: it adds the taskbar icon sizes
-      # and resources.pri that Wails leaves out (tools/msixpack). The package
-      # is unsigned; the Store signs it, install-test.ps1 signs its test copy.
       - go run ./tools/msixpack -manifest "{{.MANIFEST}}" -exe "{{.ROOT_DIR}}/{{.BIN_DIR}}/{{.APP_NAME}}.exe" -name "{{.APP_NAME}}.exe" -out "{{.MSIX_OUT}}"
     vars:
       ARCH: '{{.ARCH | default ARCH}}'

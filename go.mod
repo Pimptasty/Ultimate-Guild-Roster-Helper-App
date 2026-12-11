@@ -2,6 +2,8 @@ module github.com/Pimptasty/Ultimate-Guild-Roster-Helper-App
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/go-ole/go-ole v1.3.0

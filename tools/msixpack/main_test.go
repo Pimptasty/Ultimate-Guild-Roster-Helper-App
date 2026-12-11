@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// Every size the shell asks for is drawn, at its own pixel size: the taskbar's
-// unplated target sizes above all, whose absence left pinned buttons blank.
 func TestWriteAssets(t *testing.T) {
 	dir := t.TempDir()
 	names, err := writeAssets(dir)
@@ -44,7 +42,6 @@ func TestWriteAssets(t *testing.T) {
 			t.Errorf("%s is %dx%d, want %dx%d", file, cfg.Width, cfg.Height, size[0], size[1])
 		}
 	}
-	// No unqualified copies: MakePri would see two candidates for one name.
 	for _, l := range logos {
 		if slices.Contains(names, l.name+".png") {
 			t.Errorf("unqualified %s.png written", l.name)
@@ -55,8 +52,6 @@ func TestWriteAssets(t *testing.T) {
 	}
 }
 
-// The split into per-scale resource packs is removed, and a config without one
-// is refused rather than packed with the split left in.
 func TestOneIndex(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "priconfig.xml")
 	cfg := "<resources>\n<index/>\n<packaging>\n<autoResourcePackage qualifier=\"Scale\"/>\n</packaging>\n</resources>"
@@ -75,7 +70,6 @@ func TestOneIndex(t *testing.T) {
 	}
 }
 
-// The icon fills the middle of a wide image and leaves the sides clear.
 func TestFramedCentres(t *testing.T) {
 	img := framed(310, 150)
 	if _, _, _, a := img.At(5, 75).RGBA(); a != 0 {

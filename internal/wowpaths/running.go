@@ -25,7 +25,6 @@ func RunningGame() (string, error) {
 	return firstGame(processNames(procs)), nil
 }
 
-// RunningGamePIDs returns the process ids of every running WoW client.
 func RunningGamePIDs() ([]int32, error) {
 	procs, err := process.Processes()
 	if err != nil {

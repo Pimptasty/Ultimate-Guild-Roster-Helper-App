@@ -142,9 +142,6 @@ func (s *AppService) FetchNow() (FetchSummary, error) {
 		}
 	}
 
-	// A game started while the fetch ran would load the file, or overwrite it
-	// on logout; look again before writing (the Helper addon's ask, inbox
-	// thread 04f1a7b4).
 	if game, err := s.runningGame(); err != nil {
 		return sum, fmt.Errorf("checking whether WoW is running: %w", err)
 	} else if game != "" {

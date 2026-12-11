@@ -26,13 +26,10 @@ type AppService struct {
 	newClient func(ctx context.Context, region, clientID, secret string) (*blizzard.Client, error)
 	// recipeSpells gives recipe id -> spell id and the game build it came
 	// from (internal/wago). nil writes no spells; tests swap in a fake.
-	recipeSpells func(ctx context.Context) (map[int]int, string, error)
-	fetching     fetchState
-	// configChanged wakes the watch for WoW closing when settings are saved.
+	recipeSpells  func(ctx context.Context) (map[int]int, string, error)
+	fetching      fetchState
 	configChanged configSignal
 
-	// Test seams, nil in the app: an event sink, a WoW-running check, a clock,
-	// a wait for WoW to exit, and a call once the folders are being watched.
 	emitter   func(name string, data any)
 	gameCheck func() (string, error)
 	clock     func() time.Time

@@ -25,10 +25,6 @@ export interface AppInfo {
     "from_store": boolean;
 }
 
-/**
- * AutoFetchResult is how an automatic fetch ended: its summary, or why it
- * failed.
- */
 export interface AutoFetchResult {
     "summary": FetchSummary;
     "error": string;
